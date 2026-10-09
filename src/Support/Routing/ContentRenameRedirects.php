@@ -6,6 +6,8 @@ use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Mmoollllee\Cms\CmsServiceProvider;
 use Mmoollllee\Cms\Concerns\Content\GeneratesPathAndSlug;
+use Mmoollllee\Cms\Contracts\AddressReservation;
+use Mmoollllee\Cms\Contracts\AddressReservations;
 use Mmoollllee\Cms\Enums\RedirectOrigin;
 use Mmoollllee\Cms\Http\Controllers\Frontend\ResolveNotFoundController;
 use Mmoollllee\Cms\Models\Redirect;
@@ -29,7 +31,7 @@ use Mmoollllee\Cms\Support\Content\PathConflicts;
  * The target is always `to_content_id`, never a frozen `to_url`: the redirect then follows
  * the page through every later rename instead of forming a chain to maintain.
  */
-class ContentRenameRedirects
+class ContentRenameRedirects implements AddressReservations
 {
     public function __construct(
         protected PathNormalizer $normalizer,
@@ -219,8 +221,12 @@ class ContentRenameRedirects
      * comes back live if an admin ever uses the table's "Wiederherstellen" action, and a
      * plain save() here would hit the auto-to-manual promotion hook on the way past.
      */
-    public function release(Redirect $redirect): void
+    public function release(AddressReservation $redirect): void
     {
+        if (! $redirect instanceof Redirect) {
+            return;
+        }
+
         if ($redirect->is_active) {
             $redirect->forceFill(['is_active' => false])->saveQuietly();
         }

@@ -23,6 +23,7 @@ use Mmoollllee\Cms\Console\Commands\MediaPruneCommand;
 use Mmoollllee\Cms\Console\Commands\MediaSecureCommand;
 use Mmoollllee\Cms\Console\Commands\MediaStripMetadataCommand;
 use Mmoollllee\Cms\Console\Commands\PruneNotFoundLogsCommand;
+use Mmoollllee\Cms\Contracts\AddressReservations;
 use Mmoollllee\Cms\Contracts\Tenant;
 use Mmoollllee\Cms\Contracts\User;
 use Mmoollllee\Cms\Enums\TenantUserRole;
@@ -67,6 +68,7 @@ use Mmoollllee\Cms\Support\Media\MetadataFreeFilesystem;
 use Mmoollllee\Cms\Support\Media\PrivateMediaPaths;
 use Mmoollllee\Cms\Support\Media\UploadLimits;
 use Mmoollllee\Cms\Support\Preview\PreviewMode;
+use Mmoollllee\Cms\Support\Routing\ContentRenameRedirects;
 use Mmoollllee\Cms\Support\Routing\HitRecorder;
 use Mmoollllee\Cms\Support\Routing\PathNormalizer;
 use Mmoollllee\Cms\Support\Routing\PathSuggestionResolver;
@@ -123,6 +125,8 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton(HitRecorder::class);
         $this->app->singleton(RedirectResolver::class);
         $this->app->singleton(PathSuggestionResolver::class);
+        // The content engine's address seam, answered by the redirects.
+        $this->app->bind(AddressReservations::class, ContentRenameRedirects::class);
         $this->app->singleton(PathGenerator::class);
         // Shared so one request's conflict answers serve both the form rule and the
         // saving hook, which ask the same question about the same row — and scoped,
