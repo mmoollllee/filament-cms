@@ -52,6 +52,7 @@
     "extra": {
         "laravel": {
             "providers": [
+                "Mmoollllee\\Cms\\CmsCoreServiceProvider",
                 "Mmoollllee\\Cms\\CmsServiceProvider"
             ]
         }
