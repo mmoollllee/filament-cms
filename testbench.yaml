@@ -40,6 +40,7 @@ providers:
   # Order is not load-bearing: all providers register before any boots, and the
   # CMS gates its wiring on Umami::installed(), which probes the registration.
   - Mmoollllee\Filami\FilamiServiceProvider
+  - Mmoollllee\Cms\CmsCoreServiceProvider
   - Mmoollllee\Cms\CmsServiceProvider
   - Workbench\App\Providers\WorkbenchServiceProvider
   - Workbench\App\Providers\Filament\DemoPanelProvider
