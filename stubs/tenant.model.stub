@@ -9,7 +9,7 @@ use Mmoollllee\Cms\Concerns\Tenant\HasTenantUsers;
 use Mmoollllee\Cms\Concerns\Tenant\InheritsBranding;
 use Mmoollllee\Cms\Enums\TenantVisibility;
 
-class Tenant extends Model implements \Mmoollllee\Cms\Contracts\Tenant
+class Tenant extends Model implements \Mmoollllee\Cms\Contracts\SiteTenant
 {
     use HasContents;              // contents() + visibleContents()
     use HasSpamQuestions;         // tenant-configured spam-protection questions

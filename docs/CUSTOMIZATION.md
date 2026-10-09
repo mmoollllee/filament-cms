@@ -129,7 +129,7 @@ class Content extends Model implements \Mmoollllee\Cms\Contracts\Content, MenuPa
 use Mmoollllee\Cms\Concerns\Tenant\{HasContents, HasSpamQuestions, HasTenantUsers,
     InheritsBranding};
 
-class Tenant extends Model implements \Mmoollllee\Cms\Contracts\Tenant
+class Tenant extends Model implements \Mmoollllee\Cms\Contracts\SiteTenant
 {
     use HasContents;              // contents() + visibleContents()
     use HasSpamQuestions;         // tenant-configured spam-protection questions

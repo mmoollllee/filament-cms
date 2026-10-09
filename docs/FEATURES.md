@@ -90,7 +90,7 @@ class Content extends Model implements \Mmoollllee\Cms\Contracts\Content
     use ResolvesLayoutPresets;   // resolvedLayoutPreset() → CSS classes
 }
 
-class Tenant extends Model implements \Mmoollllee\Cms\Contracts\Tenant
+class Tenant extends Model implements \Mmoollllee\Cms\Contracts\SiteTenant
 {
     use HasContents;             // contents() + visibleContents() (override to filter)
     use HasSpamQuestions;        // tenant-configured spam-protection questions
