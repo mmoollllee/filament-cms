@@ -2,9 +2,6 @@
 
 namespace Mmoollllee\Cms\Filament\Providers;
 
-use Awcodes\RicherEditor\Plugins\EmbedPlugin;
-use Awcodes\RicherEditor\Plugins\IdPlugin;
-use Awcodes\RicherEditor\Plugins\SourceCodePlugin;
 use Datlechin\FilamentMenuBuilder\FilamentMenuBuilderPlugin;
 use Datlechin\FilamentMenuBuilder\MenuPanel\ModelMenuPanel;
 use Filament\Actions\Action;
@@ -28,7 +25,6 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Mmoollllee\Cms\Cms;
 use Mmoollllee\Cms\CmsServiceProvider;
 use Mmoollllee\Cms\Concerns\Tenant\HasSpamQuestions;
@@ -49,12 +45,7 @@ use Mmoollllee\Cms\Filament\Resources\Menus\MenuResource;
 use Mmoollllee\Cms\Filament\Resources\NotFoundLogs\NotFoundLogResource;
 use Mmoollllee\Cms\Filament\Resources\Redirects\RedirectResource;
 use Mmoollllee\Cms\Filament\Resources\Users\UserResource;
-use Mmoollllee\Cms\Filament\RichEditor\Blocks\ButtonGroupBlock;
-use Mmoollllee\Cms\Filament\RichEditor\Blocks\NavigationCardGroupBlock;
-use Mmoollllee\Cms\Filament\RichEditor\HtmlPreservePlugin;
-use Mmoollllee\Cms\Filament\RichEditor\LinkPickerPlugin;
-use Mmoollllee\Cms\Filament\RichEditor\MediaLibraryAttachmentPlugin;
-use Mmoollllee\Cms\Filament\RichEditor\MediaLibraryPickerPlugin;
+use Mmoollllee\Cms\Filament\RichEditor\CmsRichEditor;
 use Mmoollllee\Cms\Http\Middleware\RedirectUnauthorizedPanelAccess;
 use Mmoollllee\Cms\Http\Middleware\ResolveTenantFromHost;
 use Mmoollllee\Cms\Models\Menu;
@@ -62,9 +53,6 @@ use Mmoollllee\Cms\Sites\SiteExtensionRegistry;
 use Mmoollllee\Cms\Support\Analytics\Umami;
 use Mmoollllee\Cms\Support\Branding\SiteTokens;
 use Mmoollllee\Cms\Support\Media\MediaLibrary;
-use Mmoollllee\Cms\Support\Media\MediaLibraryFileAttachmentProvider;
-use Mmoollllee\Cms\Support\Shortcodes;
-use Mmoollllee\FilamentConsentControl\Filament\ConsentIframePlugin;
 use Mmoollllee\Filami\Filament\Pages\UmamiStatistics;
 use RalphJSmit\Filament\MediaLibrary\Drivers\MediaLibraryItemDriver;
 use RalphJSmit\Filament\MediaLibrary\FilamentMediaLibrary;
@@ -279,121 +267,14 @@ abstract class BasePanelProvider extends FilamentPanelProvider
     }
 
     /**
-     * Global RichEditor configuration for the CMS panel: the awcodes/richer-editor
-     * plugins, the package's link picker + custom blocks + HTML preservation, and
-     * the standard toolbar. Override in a subclass to customize per app.
+     * Global RichEditor configuration for the CMS panel: the engine's editor
+     * ({@see CmsRichEditor}) — the awcodes/richer-editor plugins, the link picker,
+     * custom blocks, HTML preservation and the standard toolbar. Override in a
+     * subclass to customize per app.
      */
     protected function configureRichEditor(): void
     {
-        // Optional consent-gated iframe embeds: wired only when the project installs
-        // mmoollllee/filament-consent-control. The CMS engine offers the integration;
-        // the consent config/policy stays in the project (multi-tenant friendly).
-        $consentIframePlugin = ConsentIframePlugin::class;
-        $consentEnabled = class_exists($consentIframePlugin);
-
-        RichEditor::configureUsing(function (RichEditor $component) use ($consentIframePlugin, $consentEnabled): void {
-            // Read per component, not hoisted out of the closure: this runs at
-            // boot, and an app that calls Cms::disableMediaLibrary() afterwards
-            // would otherwise still get the library wiring.
-            $mediaLibraryEnabled = MediaLibrary::enabled();
-
-            $plugins = [
-                SourceCodePlugin::make(),
-                IdPlugin::make(),
-                LinkPickerPlugin::make(),
-                EmbedPlugin::make(),
-                // Keeps class-carrying <div>/<span> HTML intact through TipTap's
-                // HTML→JSON→HTML roundtrip (the blocks' HTML tab depends on it), and
-                // marks the editing surface `.richtext` from JS — never re-add that
-                // class with extraInputAttributes(): it lands on the container that
-                // also holds the side panels, and rearranges the editor UI.
-                HtmlPreservePlugin::make(),
-            ];
-
-            // Editor uploads become Mediathek items rather than loose files on a
-            // disk path, so every image on the site is managed the same way no
-            // matter which field it entered through.
-            //
-            // The provider has to be attached TWICE, because the two ends find
-            // it differently. The renderer reads it off a plugin. The editor
-            // does not: `RichEditor::getFileAttachmentProvider()` goes through
-            // `getContentAttribute()`, which is null unless the MODEL implements
-            // HasRichContent and registers the attribute — and CMS rich text
-            // lives inside a `blocks` builder, never as a model attribute. So on
-            // the editor side the closures are wired directly; without them the
-            // provider is silently absent, every id fails the disk lookup and
-            // each image renders with its bare id as the src.
-            if ($mediaLibraryEnabled) {
-                $provider = MediaLibraryFileAttachmentProvider::make();
-
-                // The only plugin here implementing HasFileAttachmentProvider,
-                // and so the one the renderer resolves URLs through. MediaPlugin
-                // below has a getFileAttachmentProvider() method but does not
-                // implement that interface, so it is never consulted for one.
-                $plugins[] = MediaLibraryAttachmentPlugin::make();
-
-                // Insert an image by PICKING one from the Mediathek — the same
-                // MediaPicker the media fields use, so an editor meets one
-                // library everywhere instead of a bare upload box in the editor
-                // and a picker two fields down. It also carries the item's alt
-                // text and lets a conversion be chosen. Its modal uploads too
-                // (SelectFileAction builds the topbar with `uploadAction(true)`),
-                // which is why no separate upload button is wired below.
-                //
-                // Registered on the component rather than the model, for the
-                // reason given above; only its PROVIDER would have needed the
-                // model route, and that half is covered by the closures.
-                $plugins[] = MediaLibraryPickerPlugin::make();
-
-                $component
-                    ->getFileAttachmentUrlUsing(fn (mixed $file): ?string => $provider->getFileAttachmentUrl($file))
-                    ->saveUploadedFileAttachmentUsing(
-                        fn (TemporaryUploadedFile $file): mixed => $provider->saveUploadedFileAttachment($file),
-                    );
-            }
-
-            // Toolbar's last group; the consent-iframe button slots in next to embed.
-            $embedGroup = ['undo', 'redo', 'sourceCode', 'customBlocks', 'embed', 'mergeTags'];
-
-            if ($consentEnabled) {
-                $plugins[] = $consentIframePlugin::make();
-                array_splice($embedGroup, 5, 0, 'consentIframe');
-            }
-
-            $component
-                ->plugins($plugins)
-                ->customBlocks([
-                    ButtonGroupBlock::class,
-                    NavigationCardGroupBlock::class,
-                ])
-                // The merge-tag picker (labels from Shortcodes::mergeTags());
-                // values resolve tenant-aware on render via Shortcodes.
-                ->mergeTags(Shortcodes::mergeTags())
-                ->toolbarButtons([
-                    ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'linkPicker'],
-                    ['h2', 'h3', 'alignStart', 'alignCenter', 'alignEnd'],
-                    ['blockquote', 'codeBlock', 'bulletList', 'orderedList'],
-                    // One upload route, not two: the Mediathek modal already
-                    // uploads, and does it better — with a folder, alt text and
-                    // a conversion. `attachFiles` would be a second, poorer one.
-                    $mediaLibraryEnabled ? ['table', 'mediaLibrary'] : ['table', 'attachFiles'],
-                    $embedGroup,
-                ])
-                // Drag-and-drop and paste, without the button. Filament derives
-                // `hasFileAttachments()` from `attachFiles` being in the toolbar
-                // and gates both gestures — plus saveUploadedFileAttachment()
-                // itself — on it, so dropping the button alone would switch them
-                // off. This sets the flag directly instead.
-                //
-                // Which also means it survives a field that declares its own
-                // toolbar: `toolbarButtons()` clears every registered button
-                // modification, and anything derived from the toolbar goes with
-                // it. This is not.
-                //
-                // Null, not false, in the off case: null keeps Filament's own
-                // default, which is the `attachFiles` button listed above.
-                ->fileAttachments($mediaLibraryEnabled ?: null);
-        });
+        RichEditor::configureUsing(fn (RichEditor $component) => CmsRichEditor::configure($component));
     }
 
     /**

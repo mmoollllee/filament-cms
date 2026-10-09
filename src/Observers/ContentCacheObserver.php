@@ -81,22 +81,8 @@ class ContentCacheObserver
             return;
         }
 
-        // Clear the specific content path cache
-        if (filled($content->path)) {
-            Cache::forget(CacheKeys::content($tenantId, $content->path));
-        }
-
-        // A rename changes the `path` column; the OLD path's rememberForever cache (a cached
-        // Content or a cached null) must be dropped too — otherwise the old URL keeps serving
-        // stale content forever and never falls through to the redirect/404 pipeline. Mirrors
-        // the primary_domain old-value handling in invalidateTenantCache().
-        if ($content->wasChanged('path') && filled($content->getOriginal('path'))) {
-            Cache::forget(CacheKeys::content($tenantId, $content->getOriginal('path')));
-        }
-
-        // Clear sections and sitemap (content changes may affect these)
-        Cache::forget(CacheKeys::sections($tenantId));
-        Cache::forget(CacheKeys::sitemap($tenantId));
+        // The engine drops its own path, section and sitemap caches (ContentCaches);
+        // what the site layer derives from content is dropped here.
 
         // Redirect suggestion candidates are derived from live content — drop the list so it
         // rebuilds lazily on the next 404 callback.
@@ -105,7 +91,7 @@ class ContentCacheObserver
         // A redirect can target a content path (to_content_id → resolvedPath()); a content change
         // may re-point it. Forget (don't eagerly rebuild) the active-redirect map so a bulk
         // save/reorder of N rows doesn't rebuild it N times; it rebuilds lazily on the next
-        // request, matching how the content/sections caches above are handled.
+        // request, as the engine does with the content and section caches.
         app(RedirectResolver::class)->forgetById($tenantId);
     }
 

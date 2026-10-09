@@ -258,7 +258,8 @@ class CmsServiceProvider extends ServiceProvider
 
     /**
      * The engine's abilities, answered from the site's roles: superadmins
-     * administer every site and keep the layout presets.
+     * administer every site and keep the layout presets; every member may edit
+     * rich text as HTML.
      *
      * Plus editorial locking (blendbyte/filament-resource-lock, wired in
      * {@see BasePanelProvider}):
@@ -274,6 +275,8 @@ class CmsServiceProvider extends ServiceProvider
         $isSuperadmin = fn (Authenticatable $user): bool => $user instanceof User && $user->isSuperadmin();
 
         Gate::define(Cms::ABILITY_ADMINISTER_ALL, $isSuperadmin);
+        // Every member of a site may edit rich text as HTML; rendering re-parses it.
+        Gate::define(Cms::ABILITY_EDIT_HTML, fn (Authenticatable $user): bool => $user instanceof User);
         Gate::define(Cms::ABILITY_MANAGE_LAYOUT_PRESETS, $isSuperadmin);
         Gate::define('cms.manage-locks', $isSuperadmin);
 
