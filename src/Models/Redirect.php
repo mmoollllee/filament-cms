@@ -6,6 +6,7 @@ use Blendbyte\FilamentResourceLock\Models\Concerns\HasLocks;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Mmoollllee\Cms\Contracts\AddressReservation;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
@@ -27,7 +28,7 @@ use Mmoollllee\Cms\Support\Tenancy\CurrentTenant;
  *
  * @property RedirectOrigin $origin
  */
-class Redirect extends Model
+class Redirect extends Model implements AddressReservation
 {
     /** @use HasFactory<RedirectFactory> */
     use HasFactory;
@@ -163,6 +164,12 @@ class Redirect extends Model
      * null when the target is broken (content deleted or now non-routable) so the resolver can
      * fall through to the 404 handler instead of emitting a broken redirect.
      */
+    /** The address this redirect holds. */
+    public function reservedPath(): string
+    {
+        return (string) $this->from_path;
+    }
+
     public function resolvedTarget(): ?string
     {
         if ($this->to_content_id !== null) {
