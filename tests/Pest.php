@@ -1,6 +1,7 @@
 <?php
 
 use Filament\Facades\Filament;
+use Mmoollllee\Cms\CmsCoreServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mmoollllee\Cms\Support\Tenancy\CurrentTenant;
 use Mmoollllee\Cms\Tests\TestCase;
@@ -9,6 +10,19 @@ use Workbench\App\Models\User;
 use Workbench\Database\Seeders\DatabaseSeeder;
 
 uses(TestCase::class, RefreshDatabase::class)->in('Feature');
+
+/**
+ * A path inside the content engine (mmoollllee/filament-cms-core), wherever Composer
+ * put it — the app's vendor dir, or a sibling checkout symlinked as a path repository.
+ * Tests that read the engine's shipped files (stylesheets, TipTap sources, overrides)
+ * resolve them here.
+ */
+function cms_core_path(string $path = ''): string
+{
+    $root = dirname((new ReflectionClass(CmsCoreServiceProvider::class))->getFileName(), 2);
+
+    return $path === '' ? $root : $root.'/'.ltrim($path, '/');
+}
 
 /**
  * Valid PNG bytes generated via GD — the same extension conversions run on,

@@ -52,7 +52,7 @@ dataset('embedded render methods', [
 it('matches the vendor baseline the builder override was translated from', function (string $class, string $method, string $expectedHash) {
     expect(method_exists($class, $method))->toBeTrue(
         "{$class}::{$method}() no longer exists — Filament changed the builder rendering "
-            .'architecture again; rebuild resources/overrides/filament-forms/components/builder.blade.php '
+            .'architecture again; rebuild filament-cms-core:resources/overrides/filament-forms/components/builder.blade.php '
             .'against the new mechanism and update this guard.',
     );
 
@@ -63,7 +63,7 @@ it('matches the vendor baseline the builder override was translated from', funct
     expect(hash('sha256', $source))->toBe(
         $expectedHash,
         "Filament changed {$class}::{$method}() since baseline ".FILAMENT_VIEW_BASELINE.'. '
-            .'Translate the change into resources/overrides/filament-forms/components/builder.blade.php '
+            .'Translate the change into filament-cms-core:resources/overrides/filament-forms/components/builder.blade.php '
             .'(keep the cms:start/cms:end blocks), then update the hash in this test.',
     );
 })->with('embedded render methods');
@@ -76,7 +76,7 @@ it('matches the vendor baseline the block-picker view override was vendored from
     expect(hash_file('sha256', $absolute))->toBe(
         '3bfe9847733b1e995416a638eb40eb2c2083ea56da77ff4a6da17f6ac0fcdff0',
         'Filament changed the block-picker view since baseline '.FILAMENT_VIEW_BASELINE.'. '
-            .'Re-apply the vendor changes to the override in resources/overrides/filament-forms/ '
+            .'Re-apply the vendor changes to the override in filament-cms-core:resources/overrides/filament-forms/ '
             .'(keep the cms:start/cms:end blocks), then update the hash in this test.',
     );
 });

@@ -5,38 +5,29 @@
  *   @import '../../../vendor/mmoollllee/filament-cms/resources/css/filament-cms.css';
  *
  * The builder's own UX styles (inactive pill, dimming, preview interaction,
- * inline editing) ship PRECOMPILED in resources/css/builder.css and are
- * registered as a Filament asset by the package — no theme required, nothing
- * to re-declare here.
+ * inline editing) ship PRECOMPILED in the engine's builder.css
+ * (mmoollllee/filament-cms-core) and are registered as a Filament asset — no
+ * theme required, nothing to re-declare here.
  */
 
-/* Self-registering Tailwind sources: @source resolves relative to THIS file, so the
-   package's panel views (widgets, overrides, header actions), block previews and PHP-side
-   classes are scanned by the consuming app's theme build without per-app @source boilerplate.
-   Block preview *.blade.php live in resources/blocks/<key>/preview.blade.php — without this
-   the ad-hoc utility classes they use (bg-slate-100, h-9, …) are purged from the panel CSS. */
+/* The content engine (mmoollllee/filament-cms-core) brings its own glue: its views, block
+   previews, builder overrides and classes, and the revisions pages it renders. It sits next
+   to this package in the app's vendor dir, and next to this repository's checkout when both
+   are symlinked as path repositories — the same relative path either way. An @import must
+   precede every other rule. */
+@import '../../../filament-cms-core/resources/css/filament-cms-core.css';
+
+/* Self-registering Tailwind sources: @source resolves relative to THIS file, so the site
+   layer's panel views (header actions, tenancy helpers, widgets) and PHP-side classes are
+   scanned by the consuming app's theme build without per-app @source boilerplate. */
 @source '../views/**/*.blade.php';
-@source '../overrides/**/*.blade.php';
-@source '../blocks/**/*.blade.php';
 @source '../../src/**/*.php';
 
-/* The revisions pages (ContentRevisionsPage, i.e. mansoor/filament-versionable) render the
-   PLUGIN's own Blade views, which no path above covers — without this every layout utility
-   they use (grid-cols-1, lg:grid-cols-4, col-span-3, space-y-6, divide-*, gap-x-3, …) is
-   purged and the revision history renders as an unstyled stack. The diff table itself needs
-   no theme: its rules ship precompiled in resources/css/versionable.css as a Filament asset.
-
-   Two candidates, because @source resolves against the REAL path of this file: normally the
-   plugin sits next to this package in the app's vendor dir, but with filament-cms symlinked
-   as a path repo (package development) it sits in the package's own vendor dir instead.
-   Tailwind ignores a candidate that does not exist, so both can stay. */
-@source '../../../../mansoor/filament-versionable/resources/**/*.blade.php';
-@source '../../vendor/mansoor/filament-versionable/resources/**/*.blade.php';
-
-/* Same story for the optional Umami widgets (mmoollllee/filami): their share bars and
-   breakdown modal are built from utilities (h-1.5, w-16, bg-primary-500, tabular-nums,
-   inset-y-0) that appear nowhere else, so without this the bar column renders as a
-   zero-size element and the modal's numbers lose their tabular alignment. Same two
-   candidates as above — vendor dir of the app, or of this package when symlinked. */
+/* The optional Umami widgets (mmoollllee/filami): their share bars and breakdown modal are
+   built from utilities (h-1.5, w-16, bg-primary-500, tabular-nums, inset-y-0) that appear
+   nowhere else, so without this the bar column renders as a zero-size element and the
+   modal's numbers lose their tabular alignment. Two candidates, because @source resolves
+   against the REAL path of this file: the app's vendor dir, or this package's own when it
+   is symlinked as a path repository. Tailwind ignores a candidate that does not exist. */
 @source '../../../../mmoollllee/filami/resources/views/**/*.blade.php';
 @source '../../vendor/mmoollllee/filami/resources/views/**/*.blade.php';
