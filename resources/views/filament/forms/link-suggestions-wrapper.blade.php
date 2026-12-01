@@ -38,7 +38,7 @@
         x-on:keyup.prevent.down=""
         x-on:keyup="$event.key != 'Enter' && $event.key != 'ArrowDown' && $event.key != 'ArrowUp' && $event.key != 'Escape' && refresh_suggestions"
 
-        x-on:keydown.prevent.enter="set(suggestions[selected_suggestion])"
+        x-on:keydown.prevent.enter="set((suggestions ?? [])[selected_suggestion])"
         x-on:keydown.prevent.esc="suggestions = []"
         x-on:keydown.prevent.up="previous_suggestion()"
         x-on:keydown.prevent.down="next_suggestion()"
@@ -49,18 +49,18 @@
 
         <div
             x-cloak
-            x-show="suggestions.length > 0"
+            x-show="(suggestions ?? []).length > 0"
             class="cms-link-suggest-dropdown"
         >
             <ul
                 class="cms-link-suggest-list"
                 wire:loading.class.delay="cms-link-suggest-loading"
             >
-                <template x-for="(suggestion, index) in suggestions" :key="index">
+                <template x-for="(suggestion, index) in (suggestions ?? [])" :key="index">
                     <li
                         class="cms-link-suggest-item"
                         x-bind:class="{ 'cms-link-suggest-item-active': selected_suggestion === index }"
-                        x-effect="selected_suggestion === index && suggestions.length && $el.scrollIntoView({ block: 'nearest' })"
+                        x-effect="selected_suggestion === index && (suggestions ?? []).length && $el.scrollIntoView({ block: 'nearest' })"
                         x-on:click="set(suggestion)"
                     >
                         <x-filament::icon icon="heroicon-m-link" class="cms-link-suggest-item-icon" />

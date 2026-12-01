@@ -14,6 +14,7 @@ use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Support\Assets\Js;
+use Filament\Support\Components\ViewComponent;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -105,6 +106,13 @@ it('renders the block builder on the content edit form with the cms item actions
         // (Blade comments don't nest — a literal token inside terminates early).
         ->assertDontSee('To re-vendor')
         ->assertDontSee('cms features carried');
+});
+
+it('leaves builders outside the CMS to Filament\'s own rendering', function () {
+    // Since 5.12 Filament renders every Builder through a view it finds in front of the
+    // `filament-forms` namespace's own path; the CMS's views must not be one.
+    expect(ViewComponent::hasPublishedEmbeddedViewOverride('filament-forms::components.builder'))->toBeFalse()
+        ->and(ViewComponent::hasPublishedEmbeddedViewOverride('filament-forms::components.builder.block-picker'))->toBeFalse();
 });
 
 it('offers the Sektion type only on sites that opted in', function () {

@@ -1,11 +1,11 @@
 {{--
     cms:override — Blade equivalent of Filament\Forms\Components\Builder::toEmbeddedHtml()
-    (baseline: filament/filament v5.11.3). Since 5.7 the Builder has NO vendor Blade view
+    (baseline: filament/filament v5.12.3). Since 5.7 the Builder has NO vendor Blade view
     anymore (HasEmbeddedView renders PHP-side); this view re-enters the classic render
     path because BlockBuilder::make() sets it explicitly via
-    ->view('filament-forms::components.builder') — a component with an explicit view skips
-    toEmbeddedHtml(), and the prependNamespace() registration makes THIS file win the
-    namespace lookup.
+    ->view('cms-filament-forms::components.builder') — a component with an explicit view
+    skips toEmbeddedHtml(). The namespace is the package's own (CmsServiceProvider), so
+    builders outside the CMS never reach this file.
 
     Every divergence from the vendor-equivalent markup is wrapped in "cms:start" /
     "cms:end" marker comments. (Blade comments do NOT nest — never write literal comment
@@ -196,10 +196,10 @@
                         $editActionIsVisible = $hasBlockPreviews && $itemEditAction->isVisible();
                         $reorderActionIsVisible = $isReorderableWithDragAndDrop && $reorderAction->isVisible();
                         $itemMoveDownAction = $moveDownAction(['item' => $itemKey]);
-                        $itemMoveDownAction->disabled($loop->last || $itemMoveDownAction->isDisabled())->extraAttributes($vendor('getReorderingActionAttributes', $itemMoveDownAction, 'down', ! $isReorderableWithButtons), merge: true);
+                        $itemMoveDownAction->disabled($loop->last || $itemMoveDownAction->isDisabled());
                         $moveDownActionIsVisible = ($isReorderableWithButtons || $reorderActionIsVisible) && $itemMoveDownAction->isVisible();
                         $itemMoveUpAction = $moveUpAction(['item' => $itemKey]);
-                        $itemMoveUpAction->disabled($loop->first || $itemMoveUpAction->isDisabled())->extraAttributes($vendor('getReorderingActionAttributes', $itemMoveUpAction, 'up', ! $isReorderableWithButtons), merge: true);
+                        $itemMoveUpAction->disabled($loop->first || $itemMoveUpAction->isDisabled());
                         $moveUpActionIsVisible = ($isReorderableWithButtons || $reorderActionIsVisible) && $itemMoveUpAction->isVisible();
                         $hasItemHeader = $hasBlockHeaders && ($reorderActionIsVisible || $moveUpActionIsVisible || $moveDownActionIsVisible || $hasBlockIcons || $hasBlockLabels || $editActionIsVisible || $cloneActionIsVisible || $deleteActionIsVisible || $isCollapsible || $visibleExtraItemActions);
 
@@ -255,7 +255,7 @@
                                     >
                                         @if ($reorderActionIsVisible)
                                             <li x-on:click.stop>
-                                                {{ $reorderAction->extraAttributes(['x-sortable-handle' => true], merge: true) }}
+                                                {{ $reorderAction }}
                                             </li>
                                         @endif
 
@@ -440,7 +440,7 @@
                                 <div class="fi-fo-builder-add-between-items">
                                     <div class="fi-fo-builder-block-picker-ctn">
                                         {{-- cms: (4) and (5) the extra :paste-action and :block-groups attributes feed the picker's paste entry and headings --}}
-                                        <x-filament-forms::builder.block-picker
+                                        <x-cms-filament-forms::builder.block-picker
                                             :action="$addBetweenAction"
                                             :after-item="$itemKey"
                                             :columns="$blockPickerColumns"
@@ -457,7 +457,7 @@
                                             <x-slot name="trigger">
                                                 {{ $addBetweenAction(['afterItem' => $itemKey]) }}
                                             </x-slot>
-                                        </x-filament-forms::builder.block-picker>
+                                        </x-cms-filament-forms::builder.block-picker>
                                     </div>
                                 </div>
                             </li>
@@ -483,7 +483,7 @@
 
         @if ($isAddable && $addAction->isVisible())
             {{-- cms: (4) and (5) the extra :paste-action and :block-groups attributes feed the picker's paste entry and headings --}}
-            <x-filament-forms::builder.block-picker
+            <x-cms-filament-forms::builder.block-picker
                 :action="$addAction"
                 :action-alignment="$addActionAlignment"
                 :block-groups="$blockPickerGroups"
@@ -500,10 +500,10 @@
                 <x-slot name="trigger">
                     {{ $addAction }}
                 </x-slot>
-            </x-filament-forms::builder.block-picker>
+            </x-cms-filament-forms::builder.block-picker>
         @endif
 
-        {!! $vendor('getReorderingDescriptionHtml', $items) !!}
+        {!! $vendor('generateReorderingDescriptionHtml', $items) !!}
     </div>
 </x-dynamic-component>
 @endif

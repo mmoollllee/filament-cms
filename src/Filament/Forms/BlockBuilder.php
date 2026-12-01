@@ -42,12 +42,12 @@ class BlockBuilder
     ): Builder {
         $builder = BlockBuilderField::make($statePath)
             // Since Filament 5.7 the Builder renders PHP-side (toEmbeddedHtml);
-            // an explicit view re-enters the classic path, where the package's
-            // prependNamespace override (inline preview editing, inactive-block
-            // UI, option badges, the picker's paste entry) wins the lookup. Scoped
-            // HERE — not via a global configureUsing — so builders outside the CMS
-            // keep vendor rendering.
-            ->view('filament-forms::components.builder')
+            // an explicit view re-enters the classic path: the package's override
+            // (inline preview editing, inactive-block UI, option badges, the
+            // picker's paste entry) in a view namespace of its own. Scoped HERE —
+            // not via a global configureUsing — so builders outside the CMS keep
+            // vendor rendering (see CmsServiceProvider).
+            ->view('cms-filament-forms::components.builder')
             ->hiddenLabel()
             ->blockIcons()
             ->blockNumbers(false)
@@ -130,8 +130,7 @@ class BlockBuilder
     public static function rendersCmsView(): bool
     {
         return method_exists(Builder::class, 'getAlpineAttributes')
-            && method_exists(Builder::class, 'getReorderingActionAttributes')
-            && method_exists(Builder::class, 'getReorderingDescriptionHtml');
+            && method_exists(Builder::class, 'generateReorderingDescriptionHtml');
     }
 
     /**

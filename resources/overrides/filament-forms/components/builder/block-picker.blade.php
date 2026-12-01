@@ -1,9 +1,9 @@
 {{--
     cms:override — vendored copy of filament/forms resources/views/components/builder/block-picker.blade.php
-    (baseline: filament/filament v5.11.3). Shadows the vendor view via prependNamespace()
-    in CmsServiceProvider — the cms builder view renders the picker as this Blade
-    component, so the namespace lookup still applies even though vendor's own builder
-    (toEmbeddedHtml) inlines the picker HTML in PHP since 5.7. Drift is guarded by
+    (baseline: filament/filament v5.12.3). The cms builder view renders it as
+    <x-cms-filament-forms::builder.block-picker> from the package's own view namespace
+    (CmsServiceProvider); Filament's own builders keep the vendor picker, which their
+    toEmbeddedHtml() inlines in PHP since 5.7. Drift is guarded by
     tests/Feature/FilamentViewOverrideDriftTest.php.
 
     Divergence from vendor (marked below): the picker takes the builder's paste action and

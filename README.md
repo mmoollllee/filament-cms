@@ -58,7 +58,7 @@ client app must therefore declare ALL FOUR repositories itself:
 **Upgrading an app that requires `mmoollllee/filament-builder-title` itself** (the CMS
 bundled it before `filament-builder-extensions` replaced it): remove it from `require` and
 its repository from `repositories`, add the `filament-builder-extensions` repository above,
-then `composer update` (updating the CMS alone needs `-W`: it brings Filament 5.11 along)
+then `composer update` (updating the CMS alone needs `-W`: it brings Filament 5.12 along)
 and `php artisan filament:assets`. The two packages conflict — both define `->title()` —,
 so Composer refuses the update while the old one is still required.
 
@@ -414,7 +414,7 @@ dragging blocks between builders and copy & paste themselves come from
 `tests/Feature/FilamentViewOverrideDriftTest.php` hashes the vendor originals and fails
 with re-vendoring instructions whenever a Filament update touches them — see
 [`docs/CUSTOMIZATION.md` §11](docs/CUSTOMIZATION.md#11-vendored-filament-view-overrides).
-The views follow Filament 5.11.3; the CMS requires `filament/filament` `^5.11.1`.
+The views follow Filament 5.12.3; the CMS requires `filament/filament` `^5.12.1`.
 Everything else extends supported APIs.
 
 Rich text inside a section's blocks reaches Livewire as property paths deeper than the

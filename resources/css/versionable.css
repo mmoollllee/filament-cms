@@ -1,5 +1,5 @@
 /*
- * Precompiled copy of mansoor/filament-versionable's plugin.css (v5.1) — the
+ * Precompiled copy of mansoor/filament-versionable's plugin.css (v5.2) — the
  * original uses Tailwind @apply and therefore needs a custom vite theme build,
  * which the CMS panels deliberately avoid (plain-CSS FilamentAsset, same
  * pattern as builder.css). Re-derive from
@@ -17,6 +17,21 @@
     line-height: 1.625;
     padding: 0.5rem 0.75rem;
     vertical-align: top;
+}
+
+[data-locale-direction='rtl'] .diff-wrapper.diff td {
+    direction: rtl;
+    text-align: start;
+}
+
+[data-locale-direction='ltr'] .diff-wrapper.diff td {
+    direction: ltr;
+    text-align: start;
+}
+
+.diff-wrapper.diff bdi {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
 }
 
 .diff-wrapper.diff.diff-html .change.change-eq .old,

@@ -14,7 +14,9 @@
  * baseline hash below.
  */
 
-const VERSIONABLE_PLUGIN_CSS_BASELINE = 'fc7a473f5496fe9c57edb64d76028bfb';
+// v5.2: the diff cells follow the locale's direction, and <bdi> runs wrap without
+// breaking words.
+const VERSIONABLE_PLUGIN_CSS_BASELINE = 'bb582c52cef3af7f2e5733a87f23c427';
 
 it('pins the vendor plugin.css the precompiled versionable.css was derived from', function () {
     $vendorCss = base_path('vendor/mansoor/filament-versionable/resources/css/plugin.css');

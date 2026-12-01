@@ -993,7 +993,7 @@ publish tag `cms-lang`); the app locale (`APP_LOCALE`) picks the language.
 ## 11. Vendored Filament view overrides
 
 The package replaces Filament's builder rendering with two vendored views
-(`resources/overrides/filament-forms/`): `filament-forms::components.builder` and
+(`resources/overrides/filament-forms/`): `cms-filament-forms::components.builder` and
 `…builder.block-picker`. They carry the four builder UX features that have no Filament
 extension point: inline preview editing, the inactive-block UI, the picker's "Aus
 Zwischenablage" entry and the block-option badges in the row header. The picker also heads
@@ -1007,17 +1007,23 @@ paste action the builder registers.
 
 Since Filament 5.7 the builder has **no vendor Blade view** — it renders PHP-side via
 `Builder::toEmbeddedHtml()`. The package re-enters the classic view path by pinning the
-view name on every CMS builder (`->view('filament-forms::components.builder')` in
-`BlockBuilder::make()`); `prependNamespace` then resolves that name to the override, and
-the picker Blade component the view renders resolves through the same namespace.
+view name on every CMS builder (`->view('cms-filament-forms::components.builder')` in
+`BlockBuilder::make()`); the overrides are a view namespace of their own, and the view
+renders its picker from it (`<x-cms-filament-forms::builder.block-picker>`). A path in
+front of `filament-forms` would not do: since Filament 5.12 such a path counts as a
+published override of the embedded views and would give every Builder in the app, host
+builders included, the CMS's view.
 
-The builder view is a Blade translation of the **filament v5.11.3**
+The builder view is a Blade translation of the **filament v5.12.3**
 `toEmbeddedHtml()`/`generateBlockPickerHtml()` markup, the picker a vendored copy of the
 still-existing vendor view — every divergence wrapped in `cms:start`/`cms:end` markers.
 What `toEmbeddedHtml()` leaves to protected helpers (the reordering component, the
 screen-reader position texts) the view asks of the field itself, so that markup stays
-Filament's. The CMS therefore requires `filament/filament` `^5.11.1` — the release that
-also brought `Builder::getItemStateSnapshot()`, which the block options read.
+Filament's. The CMS therefore requires `filament/filament` `^5.12.1`: the view calls
+`generateReorderingDescriptionHtml()` (named so since 5.12.0) and leaves the reordering
+attributes to the move and reorder actions, which carry them since 5.12.1 — the release
+that also closes Filament's security advisories of November 2026.
+`Builder::getItemStateSnapshot()`, which the block options read, came with 5.11.1.
 `tests/Feature/FilamentViewOverrideDriftTest.php` hashes those vendor sources (method
 source + picker file) — when a Filament update changes them, the test fails with
 re-vendoring instructions (translate/copy the vendor changes, re-apply the marked

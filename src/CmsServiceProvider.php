@@ -277,22 +277,23 @@ class CmsServiceProvider extends ServiceProvider
         // BlockBuilder::make()).
         //
         // Since Filament 5.7 the Builder ships NO Blade view — it renders PHP-side via
-        // toEmbeddedHtml() (HasEmbeddedView), and its published-view override check only
-        // looks at resource_path('views/vendor/…'), which a package cannot serve. A
-        // component with an EXPLICIT view skips the embedded path entirely — the
-        // package's BlockBuilder factory pins the classic view name on every CMS
-        // builder (see BlockBuilder::make()), and this prepend makes the override win
-        // the namespace lookup (the block-picker Blade component our view renders
-        // resolves through the same namespace). Builders outside the CMS keep
-        // Filament's embedded rendering untouched.
+        // toEmbeddedHtml() (HasEmbeddedView). A component with an EXPLICIT view skips
+        // the embedded path entirely: the package's BlockBuilder factory pins this
+        // namespace's builder view on every CMS builder (see BlockBuilder::make()), and
+        // that view renders its block picker from the same namespace. The views get a
+        // namespace of their own rather than a path in front of `filament-forms`: since
+        // 5.12 Filament counts every path in front of a namespace's own as a published
+        // override of its embedded views (ViewComponent::checkForPublishedEmbeddedViewOverride()),
+        // which would hand every Builder in the app, host builders included, to the
+        // CMS's view. Builders outside the CMS keep Filament's rendering untouched.
         //
-        // NOTE: both files are vendored equivalents (baseline filament/filament v5.11.3;
+        // NOTE: both files are vendored equivalents (baseline filament/filament v5.12.3;
         // the builder view mirrors Builder::toEmbeddedHtml()) with the cms changes
         // wrapped in `cms:start`/`cms:end` markers. Because this shadows vendor
         // rendering, a Filament update changing it would be silently swallowed —
         // tests/Feature/FilamentViewOverrideDriftTest.php hashes the vendor sources and
         // fails loudly when they drift, with re-vendoring instructions.
-        $this->app['view']->prependNamespace('filament-forms', __DIR__.'/../resources/overrides/filament-forms');
+        $this->app['view']->addNamespace('cms-filament-forms', __DIR__.'/../resources/overrides/filament-forms');
 
         // The link mark the RichEditor renders with — the picker's, carrying its
         // extra attributes (class, title, wire:navigate).
