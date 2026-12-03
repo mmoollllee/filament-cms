@@ -279,7 +279,8 @@ class CmsServiceProvider extends ServiceProvider
 
     /**
      * The engine's abilities, answered from the site's roles: superadmins
-     * administer every site and keep the layout presets.
+     * administer every site and keep the layout presets; every member may edit
+     * rich text as HTML.
      *
      * Plus editorial locking (blendbyte/filament-resource-lock, wired in
      * {@see BasePanelProvider}):
@@ -295,6 +296,8 @@ class CmsServiceProvider extends ServiceProvider
         $isSuperadmin = fn (Authenticatable $user): bool => $user instanceof User && $user->isSuperadmin();
 
         Gate::define(Cms::ABILITY_ADMINISTER_ALL, $isSuperadmin);
+        // Every member of a site may edit rich text as HTML; rendering re-parses it.
+        Gate::define(Cms::ABILITY_EDIT_HTML, fn (Authenticatable $user): bool => $user instanceof User);
         Gate::define(Cms::ABILITY_MANAGE_LAYOUT_PRESETS, $isSuperadmin);
         Gate::define('cms.manage-locks', $isSuperadmin);
 
@@ -374,10 +377,9 @@ class CmsServiceProvider extends ServiceProvider
     {
         $observer = new ContentCacheObserver;
 
-        $content = Cms::contentModel();
-        $content::saved(fn ($record) => $observer->contentSaved($record));
-        $content::deleted(fn ($record) => $observer->contentDeleted($record));
-
+        // Content writes move their tenant's cache generation in the engine
+        // (CmsCoreServiceProvider); what the site derives from content (404
+        // suggestions, the redirect map) lives under the same generation.
         $tenant = Cms::tenantModel();
         $tenant::saved(fn ($record) => $observer->tenantSaved($record));
         $tenant::deleted(fn ($record) => $observer->tenantDeleted($record));

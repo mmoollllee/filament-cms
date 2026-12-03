@@ -4,7 +4,6 @@ namespace Mmoollllee\Cms\Observers;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Mmoollllee\Cms\Contracts\Content;
 use Mmoollllee\Cms\Contracts\Tenant;
 use Mmoollllee\Cms\Models\Menu;
 use Mmoollllee\Cms\Support\CacheKeys;
@@ -12,8 +11,9 @@ use Mmoollllee\Cms\Support\ModelCache;
 use Mmoollllee\Cms\Support\TenantCache;
 
 /**
- * Keeps the frontend caches in step with the Content, Menu and Tenant writes that change
- * what a visitor sees — once those writes have committed.
+ * Keeps the frontend caches in step with the Menu and Tenant writes that change what a
+ * visitor sees — once those writes have committed. Content writes need nothing here: the
+ * engine moves their tenant on itself (CmsCoreServiceProvider).
  *
  * Every such write moves its tenant to a new cache generation after its transaction
  * commits ({@see TenantCache}): pages, sections, sitemap, suggestion candidates, the
@@ -31,19 +31,6 @@ use Mmoollllee\Cms\Support\TenantCache;
  */
 class ContentCacheObserver
 {
-    public function contentSaved(Content $content): void
-    {
-        // Draft stashes never reach this observer: HasDraft persists the
-        // `draft` column via a query-builder update without model events, so
-        // every `saved` seen here is a real (applied) content change.
-        $this->flushAfterCommit($content, $content->tenant_id);
-    }
-
-    public function contentDeleted(Content $content): void
-    {
-        $this->flushAfterCommit($content, $content->tenant_id);
-    }
-
     public function menuSaved(Menu $menu): void
     {
         $this->flushAfterCommit($menu, $menu->tenant_id);
