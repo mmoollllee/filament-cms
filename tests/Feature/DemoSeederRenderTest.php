@@ -22,8 +22,12 @@ it('renders every public docs page (200)', function () {
 it('appends the self-documenting demo content (tenants, logins, feature matrix) to the home page', function () {
     $html = $this->get('http://127.0.0.1/')->assertOk()->getContent();
 
+    // Sanitized rich text writes some characters as references (`@` as `&#64;`),
+    // which a browser reads back as they were.
+    $text = html_entity_decode($html, ENT_QUOTES | ENT_HTML5);
+
     expect($html)->toContain('<table')                 // the former DEMO.md tables, now seeded HTML
-        ->and($html)->toContain('admin@example.test')  // logins table
+        ->and($text)->toContain('admin@example.test')  // logins table
         ->and($html)->toContain('site_key')            // tenants table
         ->and($html)->toContain('Feature');            // feature matrix
 });
