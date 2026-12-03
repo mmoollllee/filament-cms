@@ -10,7 +10,7 @@
         "blendbyte/filament-title-with-slug": "^3.0",
         "datlechin/filament-menu-builder": "1.0.4",
         "defstudio/filament-searchable-input": "^5.0",
-        "filament/filament": "^5.0",
+        "filament/filament": "^5.10.1",
         "mmoollllee/filament-builder-title": "^0.3.0",
         "pbmedia/laravel-ffmpeg": "^8.9",
         "ueberdosis/tiptap-php": "^2.1",

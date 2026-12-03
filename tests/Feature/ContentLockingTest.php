@@ -127,6 +127,29 @@ it('releases the lock when the page unloads', function () {
     expect(ResourceLock::query()->count())->toBe(0);
 });
 
+it('claims a free record on opening without rendering the form again', function () {
+    $record = lockFixture($this->tenant);
+
+    $page = Livewire::test(EditContent::class, ['record' => $record->getKey()])
+        ->dispatch('resourceLockObserver::init')
+        ->assertDispatched('enablePollingInResourceLockObserver');
+
+    // The form the browser has just built stays as it is; a render would rebuild it.
+    expect(\Livewire\invade($page)->lastState->getEffects())->not->toHaveKey('html')
+        ->and($record->fresh()->isLockedByCurrentUser())->toBeTrue();
+});
+
+it('renders the page when opening finds the record held by someone else', function () {
+    $record = lockFixture($this->tenant);
+    lockedByOther($record);
+
+    $page = Livewire::test(EditContent::class, ['record' => $record->getKey()])
+        ->dispatch('resourceLockObserver::init')
+        ->assertSet('resourceLockOwner', 'Erik Editor');
+
+    expect(\Livewire\invade($page)->lastState->getEffects())->toHaveKey('html');
+});
+
 it('picks the record up on the next heartbeat once the holder has left', function () {
     $record = lockFixture($this->tenant);
     lockedByOther($record);

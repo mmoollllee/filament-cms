@@ -156,7 +156,10 @@ it('never reaches the guard when the record itself is gone', function () {
 
     // Livewire re-resolves the record property on every hydration, so a form
     // whose record was deleted elsewhere dies before any of our write guards
-    // run. Pinned so the guard is never credited with a case it cannot see.
-    expect(fn () => $tab->call('save'))
-        ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+    // run — since Filament 5.10 as a 404 response rather than a thrown
+    // ModelNotFoundException. Pinned so the guard is never credited with a case
+    // it cannot see, and so the save never brings the row back.
+    $tab->call('save')->assertNotFound();
+
+    expect($record->newQueryWithoutScopes()->whereKey($record->getKey())->exists())->toBeFalse();
 });

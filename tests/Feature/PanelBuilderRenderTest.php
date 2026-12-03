@@ -9,6 +9,7 @@
  */
 
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Select;
 use Livewire\Livewire;
 use Mmoollllee\Cms\Filament\Resources\Contents\Pages\EditContent;
@@ -52,6 +53,23 @@ it('renders the block builder on the content edit form with the cms item actions
         // (Blade comments don't nest — a literal token inside terminates early).
         ->assertDontSee('To re-vendor')
         ->assertDontSee('cms features carried');
+});
+
+it('passes a searchable builder\'s search to the overridden block picker and keeps the paste entry', function () {
+    // The picker override renders Filament's v5.10 search when the builder asks for it;
+    // the paste entry is no block, so it stays outside the search's filtering.
+    $home = Content::where('tenant_id', $this->tenant->getKey())->where('path', '/')->firstOrFail();
+
+    // `during:` keeps the configuration from outliving this render.
+    $page = Builder::configureUsing(
+        fn (Builder $builder) => $builder->searchable(),
+        during: fn () => Livewire::test(EditContent::class, ['record' => $home->getKey()]),
+    );
+
+    $page->assertOk()
+        ->assertSeeHtml('builderBlockPickerFormComponent()')
+        ->assertSeeHtml('fi-fo-builder-block-picker-search-ctn')
+        ->assertSee('Aus Zwischenablage einfügen');
 });
 
 it('offers the Sektion type only on sites that opted in', function () {
