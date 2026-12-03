@@ -254,10 +254,11 @@ it('asks registered sources of the app as well', function () {
     expect(MediaReferences::of($item)->pluck('label')->all())->toBe(['Team']);
 });
 
-it('recognizes the key of every media field the package defines', function () {
+it('recognizes the key of every media field the engine and the site layer define', function () {
     // A media field whose key the scanner does not take for one would be
     // invisible to the usage list and the delete protection.
-    $keys = collect(\Illuminate\Support\Facades\File::allFiles(__DIR__.'/../../src'))
+    $keys = collect([__DIR__.'/../../src', cms_core_path('src')])
+        ->flatMap(fn (string $directory): array => \Illuminate\Support\Facades\File::allFiles($directory))
         ->flatMap(function (\SplFileInfo $file): array {
             $source = (string) file_get_contents($file->getPathname());
 
