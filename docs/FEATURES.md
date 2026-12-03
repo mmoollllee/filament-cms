@@ -168,7 +168,8 @@ their type-based paths — the prefix wins over the hierarchy.
 revision), the saving hook refuses a `parent_id` of another tenant, one below the
 record itself, and one of a type the blueprint's `allowedParentTypes()` does not list.
 A type that lists none — every `urlPathPrefix` type — may still be filed under any page
-of its tenant for structure (a jobs listing, a category overview). Every walk up the
+of its tenant for structure (a jobs listing, a category overview), unless its blueprint
+allows no parent at all (`allowsParent()`): then every parent is refused. Every walk up the
 tree (`ContentTree::ancestorsOf()`) stays inside the tenant and ends at a cycle that a
 raw write may still leave behind.
 

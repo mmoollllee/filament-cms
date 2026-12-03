@@ -265,6 +265,11 @@ and an empty list means "not constrained" — a resource of its own may still fi
 records under a page of the tenant for structure (a hidden `parent_id` defaulting to
 the listing section), which the URL never reads.
 
+**Top-level types (`$allowsParent = false`)**: a record of the type never sits below
+another one. The form offers no parent, and the saving hook refuses one from every
+writer, so its path stays at the root. Such a type lists no parent types; the blueprint
+registry refuses the two together.
+
 **Seiten-Typ select (`$offeredInTypeSelect`)**: the catch-all form shows its type
 select only when the site has more than one offered routable type. `default.section`
 ships with the flag OFF — an onepager site enables it by **overriding the blueprint
