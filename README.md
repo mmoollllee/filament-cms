@@ -7,8 +7,8 @@ each site keeps its own models, content types, blocks, views and design.
 - **Two packages:** the content engine (content types, block builder, RichEditor stack,
   drafts, versions, locking, media) lives in
   [`mmoollllee/filament-cms-core`](https://github.com/mmoollllee/filament-cms-core); this
-  package is the site layer on top and requires it. Both share the namespace, so nothing
-  in an app changes but its repositories.
+  package is the site layer on top and requires it. Both share the namespace, so an app
+  changes its repositories and one line (see *Upgrading to v0.26* below).
 - **Namespace:** `Mmoollllee\Cms\`
 - **What it ships:** domain-based multi-tenancy with branding inheritance, the content
   engine (types/blueprints, hierarchical paths, publishing windows, templates), a
@@ -67,6 +67,12 @@ its repository from `repositories`, add the `filament-builder-extensions` reposi
 then `composer update` (updating the CMS alone needs `-W`: it brings Filament 5.12 along)
 and `php artisan filament:assets`. The two packages conflict — both define `->title()` —,
 so Composer refuses the update while the old one is still required.
+
+**Upgrading to v0.26** (the engine moved to `mmoollllee/filament-cms-core`): add its
+repository above, then let the tenant model implement the site layer's full contract —
+`implements \Mmoollllee\Cms\Contracts\SiteTenant` instead of `…\Contracts\Tenant`, which
+is now the engine's minimal one (membership only). filament-tenant-access types its tables
+on the owner contract SiteTenant brings along, so a model left on the old line fails there.
 
 **Upgrading from v0.23 or older:** the stored `path` is the address now. Routing, links,
 the sitemap and breadcrumbs read the column instead of composing the path up the
