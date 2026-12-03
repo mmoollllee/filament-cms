@@ -6,6 +6,7 @@ use Datlechin\FilamentMenuBuilder\Models\MenuItem;
 use Datlechin\FilamentMenuBuilder\Models\MenuLocation;
 use Filament\Facades\Filament;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -15,14 +16,19 @@ use Mmoollllee\Cms\Console\Commands\InstallCommand;
 use Mmoollllee\Cms\Console\Commands\PruneNotFoundLogsCommand;
 use Mmoollllee\Cms\Contracts\AddressReservations;
 use Mmoollllee\Cms\Contracts\Tenant;
+use Mmoollllee\Cms\Contracts\User;
 use Mmoollllee\Cms\Enums\TenantUserRole;
 use Mmoollllee\Cms\Enums\TenantVisibility;
+use Mmoollllee\Cms\Filament\Providers\BasePanelProvider;
 use Mmoollllee\Cms\Mail\TenantInvitationMail;
 use Mmoollllee\Cms\Models\Menu;
 use Mmoollllee\Cms\Models\Redirect;
 use Mmoollllee\Cms\Models\TenantInvitation;
 use Mmoollllee\Cms\Observers\ContentCacheObserver;
 use Mmoollllee\Cms\Observers\RedirectCacheObserver;
+use Mmoollllee\Cms\Policies\ContentPolicy;
+use Mmoollllee\Cms\Policies\MediaFolderPolicy;
+use Mmoollllee\Cms\Policies\MediaItemPolicy;
 use Mmoollllee\Cms\Policies\TenantInvitationPolicy;
 use Mmoollllee\Cms\Policies\TenantPolicy;
 use Mmoollllee\Cms\Policies\UserPolicy;
@@ -30,6 +36,9 @@ use Mmoollllee\Cms\Support\Analytics\Umami;
 use Mmoollllee\Cms\Support\ContactLinkShortcodes;
 use Mmoollllee\Cms\Support\Media\MediaLibrary;
 use Mmoollllee\Cms\Support\Media\MediaReferences;
+use Mmoollllee\Cms\Support\Media\References\MenuMediaReferences;
+use Mmoollllee\Cms\Support\Media\References\RedirectMediaReferences;
+use Mmoollllee\Cms\Support\Media\References\TenantMediaReferences;
 use Mmoollllee\Cms\Support\Routing\ContentRenameRedirects;
 use Mmoollllee\Cms\Support\Routing\HitRecorder;
 use Mmoollllee\Cms\Support\Routing\PathSuggestionResolver;
@@ -38,6 +47,8 @@ use Mmoollllee\Cms\Support\Shortcodes;
 use Mmoollllee\Cms\Support\Tenancy\CurrentTenant;
 use Mmoollllee\FilamentTenantAccess\TenantAccess;
 use Mmoollllee\Filami\Filami;
+use RalphJSmit\Filament\MediaLibrary\Models\MediaLibraryFolder;
+use RalphJSmit\Filament\MediaLibrary\Models\MediaLibraryItem;
 
 /**
  * Boots the site layer on top of the content engine ({@see CmsCoreServiceProvider}):
@@ -59,6 +70,23 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton(PathSuggestionResolver::class);
         // The content engine's address seam, answered by the redirects.
         $this->app->bind(AddressReservations::class, ContentRenameRedirects::class);
+
+        // Sites let the engine shape the media library's pipeline (thumbnails,
+        // metadata-free derivatives, blurred placeholders, web videos, the delete
+        // guard, private paths, upload limits).
+        Cms::useMediaPipeline();
+
+        // The engine finds media references in contents and fragments; a site
+        // keeps them in its tenants' settings, menus and redirects too. And
+        // its tenants decide whether guests may see their pages at all.
+        Cms::registerMediaReferenceSources([
+            TenantMediaReferences::class,
+            MenuMediaReferences::class,
+            RedirectMediaReferences::class,
+        ]);
+        Cms::resolveTenantClosedToGuestsUsing(
+            fn (Model $tenant): bool => TenantVisibility::closesToGuests($tenant->getAttribute('visibility')),
+        );
 
         $this->configureTenantAccess();
     }
@@ -163,6 +191,23 @@ class CmsServiceProvider extends ServiceProvider
             if (MediaLibrary::installed()) {
                 $this->registerMediaReferenceFlush();
             }
+
+            // Versions record their author via versionable.user_model — point it
+            // at the registered user model (the packaged default assumes
+            // \App\Models\User, which the workbench/testbench doesn't have).
+            // Retention is env-driven via cms.versions.keep (HasVersions
+            // force-deletes pruned rows, so the cap actually frees storage).
+            config([
+                'versionable.user_model' => Cms::userModel(),
+                'versionable.keep_versions' => (int) config('cms.versions.keep', 50),
+            ]);
+        }
+
+        $this->registerAbilities();
+
+        if (MediaLibrary::installed()) {
+            Gate::policy(MediaLibraryItem::class, MediaItemPolicy::class);
+            Gate::policy(MediaLibraryFolder::class, MediaFolderPolicy::class);
         }
 
         // Optional Umami analytics (mmoollllee/filami): every tenant gets its
@@ -221,6 +266,7 @@ class CmsServiceProvider extends ServiceProvider
      */
     protected function registerPolicies(): void
     {
+        Gate::policy(Cms::contentModel(), ContentPolicy::class);
         Gate::policy(Cms::tenantModel(), TenantPolicy::class);
         Gate::policy(Cms::userModel(), UserPolicy::class);
         Gate::policy(TenantInvitation::class, TenantInvitationPolicy::class);
@@ -229,6 +275,43 @@ class CmsServiceProvider extends ServiceProvider
         TenantAccess::redirectAcceptedUsing(
             fn (Model $invitation): string => Filament::getDefaultPanel()->getUrl($invitation->tenant),
         );
+    }
+
+    /**
+     * The engine's abilities, answered from the site's roles: superadmins
+     * administer every site and keep the layout presets.
+     *
+     * Plus editorial locking (blendbyte/filament-resource-lock, wired in
+     * {@see BasePanelProvider}):
+     * - `cms.take-over-lock` decides who may seize a record another editor is
+     *   holding ("übernehmen" in the blocking modal): tenant admins, since an
+     *   editor stuck behind a colleague's forgotten tab needs someone able to
+     *   resolve it before the timeout.
+     * - `cms.manage-locks` guards the plugin's lock manager, which lists locks
+     *   ACROSS tenants (its model has no tenant scope) — superadmins only.
+     */
+    protected function registerAbilities(): void
+    {
+        $isSuperadmin = fn (Authenticatable $user): bool => $user instanceof User && $user->isSuperadmin();
+
+        Gate::define(Cms::ABILITY_ADMINISTER_ALL, $isSuperadmin);
+        Gate::define(Cms::ABILITY_MANAGE_LAYOUT_PRESETS, $isSuperadmin);
+        Gate::define('cms.manage-locks', $isSuperadmin);
+
+        Gate::define('cms.take-over-lock', function (Authenticatable $user): bool {
+            if (! $user instanceof User) {
+                return false;
+            }
+
+            if ($user->isSuperadmin()) {
+                return true;
+            }
+
+            $tenant = app(CurrentTenant::class)->get();
+
+            return $tenant instanceof Tenant
+                && $user->tenantRole($tenant) === TenantUserRole::Admin;
+        });
     }
 
     /**

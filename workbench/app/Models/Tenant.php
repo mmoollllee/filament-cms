@@ -11,7 +11,7 @@ use Mmoollllee\Cms\Concerns\Tenant\InheritsBranding;
 use Mmoollllee\Cms\Enums\TenantVisibility;
 use Workbench\Database\Factories\TenantFactory;
 
-class Tenant extends Model implements \Mmoollllee\Cms\Contracts\Tenant
+class Tenant extends Model implements \Mmoollllee\Cms\Contracts\SiteTenant
 {
     /** @use HasFactory<TenantFactory> */
     use HasFactory;

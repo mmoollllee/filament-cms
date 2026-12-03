@@ -4,6 +4,7 @@ namespace Mmoollllee\Cms\Support\Media\References;
 
 use Illuminate\Support\Collection;
 use Mmoollllee\Cms\Cms;
+use Mmoollllee\Cms\Enums\TenantVisibility;
 
 /**
  * Media references in a tenant's own settings: the branding images (logos,
@@ -57,7 +58,7 @@ final class TenantMediaReferences extends ScansRecords
                 label: (string) ($row->name ?? '#'.$row->id),
                 appliedIds: $applied,
                 draftIds: [],
-                live: ! static::isArchived($row->visibility ?? null),
+                live: ! TenantVisibility::isArchived($row->visibility ?? null),
                 details: $details,
             ));
         }
