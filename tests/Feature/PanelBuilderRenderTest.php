@@ -10,6 +10,7 @@
  */
 
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
@@ -113,6 +114,23 @@ it('leaves builders outside the CMS to Filament\'s own rendering', function () {
     // `filament-forms` namespace's own path; the CMS's views must not be one.
     expect(ViewComponent::hasPublishedEmbeddedViewOverride('filament-forms::components.builder'))->toBeFalse()
         ->and(ViewComponent::hasPublishedEmbeddedViewOverride('filament-forms::components.builder.block-picker'))->toBeFalse();
+});
+
+it('passes a searchable builder\'s search to the overridden block picker and keeps the paste entry', function () {
+    // The picker override renders Filament's search when the builder asks for it;
+    // the paste entry is no block, so it stays outside the search's filtering.
+    $home = Content::where('tenant_id', $this->tenant->getKey())->where('path', '/')->firstOrFail();
+
+    // `during:` keeps the configuration from outliving this render.
+    $page = Builder::configureUsing(
+        fn (Builder $builder) => $builder->searchable(),
+        during: fn () => Livewire::test(EditContent::class, ['record' => $home->getKey()]),
+    );
+
+    $page->assertOk()
+        ->assertSeeHtml('x-data="blockPicker()"')
+        ->assertSeeHtml('fi-fo-builder-block-picker-search-ctn')
+        ->assertSee('Aus Zwischenablage');
 });
 
 it('offers the Sektion type only on sites that opted in', function () {
