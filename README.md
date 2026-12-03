@@ -4,6 +4,11 @@ Shared CMS engine for multi-tenant marketing websites (Laravel 12 + Filament v5)
 WordPress replacement for client projects. One updatable package carries the engine;
 each site keeps its own models, content types, blocks, views and design.
 
+- **Two packages:** the content engine (content types, block builder, RichEditor stack,
+  drafts, versions, locking, media) lives in
+  [`mmoollllee/filament-cms-core`](https://github.com/mmoollllee/filament-cms-core); this
+  package is the site layer on top and requires it. Both share the namespace, so nothing
+  in an app changes but its repositories.
 - **Namespace:** `Mmoollllee\Cms\`
 - **What it ships:** domain-based multi-tenancy with branding inheritance, the content
   engine (types/blueprints, hierarchical paths, publishing windows, templates), a
@@ -30,20 +35,21 @@ pruning). The app provides models, config, a thin PanelProvider and its frontend
 
 Composer only reads `repositories` from the ROOT composer.json — the entries this
 package declares for its own dependencies are ignored in consuming apps. Every
-client app must therefore declare ALL FOUR repositories itself:
+client app must therefore declare ALL of these repositories itself:
 
 ```jsonc
 {
     "repositories": [
-        // the package itself:
+        // the package itself, and the content engine it builds on:
         { "type": "vcs", "url": "https://github.com/mmoollllee/filament-cms" },
+        { "type": "vcs", "url": "https://github.com/mmoollllee/filament-cms-core" },
 
         // dependencies of filament-cms that are not on Packagist:
         // — Filament's plugin registry (license required for awcodes/richer-editor):
         { "type": "composer", "url": "https://packages.filamentphp.com/composer" },
         // — the builder tools (block titles, drag & drop between builders, copy & paste):
         { "type": "vcs", "url": "https://github.com/mmoollllee/filament-builder-extensions" },
-        // — per-tenant access for the panel's users:
+        // — memberships, invitations and the access list:
         { "type": "vcs", "url": "https://github.com/mmoollllee/filament-tenant-access" }
     ],
     "require": {

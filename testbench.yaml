@@ -47,6 +47,9 @@ providers:
 
 migrations:
   - database/migrations
+  # The content engine's schema (contents, fragments, layout presets, versions,
+  # resource locks); the migrator runs both directories in file-name order.
+  - vendor/mmoollllee/filament-cms-core/database/migrations
   # Media-library tables (spatie media + plugin tables) — workbench-local copies
   # of the vendor stubs; consumers publish them from the plugins directly.
   - workbench/database/migrations

@@ -5,6 +5,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
+        "mmoollllee/filament-cms-core": "^0.26",
         "awcodes/richer-editor": "^2.1",
         "blendbyte/filament-title-with-slug": "^3.0",
         "datlechin/filament-menu-builder": "1.0.4",
@@ -37,10 +38,7 @@
     "autoload": {
         "psr-4": {
             "Mmoollllee\\Cms\\": "src/"
-        },
-        "files": [
-            "src/helpers.php"
-        ]
+        }
     },
     "autoload-dev": {
         "psr-4": {
@@ -69,6 +67,10 @@
         {
             "type": "composer",
             "url": "https://packages.filamentphp.com/composer"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/mmoollllee/filament-cms-core"
         },
         {
             "type": "vcs",

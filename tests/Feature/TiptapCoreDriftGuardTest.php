@@ -26,7 +26,7 @@ it('pins the vendor global the extensions take TipTap from', function () {
 // On failure: an extension imports TipTap directly again — change it back to
 // `../tiptap-core.js`, and drop the dependency that let the build resolve it.
 it('lets no extension source pull in a second TipTap runtime', function () {
-    $sources = glob(dirname(__DIR__, 2).'/resources/js/{,tiptap-extensions/}*.js', GLOB_BRACE);
+    $sources = glob(cms_core_path('resources/js/{,tiptap-extensions/}*.js'), GLOB_BRACE);
 
     expect($sources)->not->toBeEmpty();
 
@@ -37,7 +37,7 @@ it('lets no extension source pull in a second TipTap runtime', function () {
 
     // Without the package installed, such an import fails the build instead of
     // resolving — the guard that makes the rule hold for future extensions too.
-    $package = json_decode(file_get_contents(dirname(__DIR__, 2).'/package.json'), true);
+    $package = json_decode(file_get_contents(cms_core_path('package.json')), true);
 
     expect(array_merge($package['dependencies'] ?? [], $package['devDependencies'] ?? []))
         ->not->toHaveKey('@tiptap/core');
@@ -51,7 +51,7 @@ it('ships built extensions with no runtime inlined', function () {
     // not growth.
     $ceiling = 20 * 1024;
 
-    $built = glob(dirname(__DIR__, 2).'/resources/dist/tiptap-extensions/*.js');
+    $built = glob(cms_core_path('resources/dist/tiptap-extensions/*.js'));
 
     expect($built)->not->toBeEmpty();
 
@@ -63,12 +63,12 @@ it('ships built extensions with no runtime inlined', function () {
 // On failure: someone added or renamed an extension without rebuilding — run
 // `npm run build` and commit resources/dist.
 it('has every extension source built into resources/dist', function () {
-    $sources = glob(dirname(__DIR__, 2).'/resources/js/tiptap-extensions/*.js');
+    $sources = glob(cms_core_path('resources/js/tiptap-extensions/*.js'));
 
     expect($sources)->not->toBeEmpty();
 
     foreach ($sources as $source) {
-        $built = dirname(__DIR__, 2).'/resources/dist/tiptap-extensions/'.basename($source);
+        $built = cms_core_path('resources/dist/tiptap-extensions/'.basename($source));
 
         expect($built)->toBeFile();
 

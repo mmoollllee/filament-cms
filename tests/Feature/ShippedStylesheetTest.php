@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\File;
 /** @return array<int, string> */
 function shippedStylesheets(): array
 {
-    return File::glob(__DIR__.'/../../resources/css/*.css');
+    return [...File::glob(cms_core_path('resources/css/*.css')), ...File::glob(__DIR__.'/../../resources/css/*.css')];
 }
 
 /** Strip comments the way a parser does: each one ends at its FIRST closing delimiter. */
@@ -58,7 +58,7 @@ it('ships stylesheets with balanced braces', function () {
 });
 
 it('caps preview media height through an overridable custom property', function () {
-    $css = File::get(__DIR__.'/../../resources/css/builder.css');
+    $css = File::get(cms_core_path('resources/css/builder.css'));
 
     // The cap belongs on the media element: layout presets put their height
     // utilities on the preview container, and a container rule here would

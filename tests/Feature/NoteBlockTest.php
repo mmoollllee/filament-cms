@@ -99,9 +99,9 @@ it('keeps links inside a note preview clickable', function () {
     expect($preview)->toContain('fi-cms-preview-interactive')
         ->toContain('href="/panel/leistungen"');
 
-    expect(file_get_contents(__DIR__.'/../../resources/css/builder.css'))
+    expect(file_get_contents(cms_core_path('resources/css/builder.css')))
         ->toContain('.fi-cms-preview-interactive a');
 
-    expect(file_get_contents(__DIR__.'/../../resources/overrides/filament-forms/components/builder.blade.php'))
+    expect(file_get_contents(cms_core_path('resources/overrides/filament-forms/components/builder.blade.php')))
         ->toContain("closest('.fi-cms-preview-interactive a");
 });
