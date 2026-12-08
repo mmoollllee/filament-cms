@@ -96,9 +96,13 @@ skipped, `--force` overwrites):
 
 - publishes `config/cms.php` (environment-driven settings only: branding
   tenant, dev-login prefill, redirect tunables)
-- publishes the migrations (`tenants`, `tenant_user`, `contents`, `fragments`,
-  `layout_presets`, the menu tables, `redirects`/`not_found_logs`, `versions`
-  (content history) + the `users.is_superadmin` alter)
+- publishes the migrations of both packages under their original file names —
+  the site layer's (`tenants`, `tenant_user`, `tenant_invitations`, the menu
+  tables, `redirects`/`not_found_logs`, the `users.is_superadmin` alter) and the
+  engine's (`contents`, `fragments`, `layout_presets`, `versions` (content
+  history), `resource_locks`). The two sets reference each other, and only those
+  dates put them in an order that migrates; a second run adds only the files the
+  app does not have yet
 - writes `App\Models\{Content, Tenant, Fragment}` — thin models on the package
   traits, ready to extend
 - writes `App\Providers\CmsServiceProvider` (registered in
@@ -246,10 +250,10 @@ php artisan migrate
 php artisan filami:sync                           # backfill websites for existing tenants
 ```
 
-⚠️ `vendor:publish` copies the **whole** migration directory and does not
-reliably recognise files your app already ran under a different timestamp —
-check `git status database/migrations` afterwards and delete anything
-unexpected. Add `umami_url`, `umami_website_id` and `umami_replay` to your
+⚠️ `vendor:publish` skips a migration only when your app has it under the same
+file name. Copies dated to the day of an earlier publish come again — check
+`git status database/migrations` afterwards and delete anything unexpected.
+Add `umami_url`, `umami_website_id` and `umami_replay` to your
 tenant model's `$fillable` (plus `'umami_replay' => 'bool'` in `casts()`), or
 the panel form discards them without an error.
 

@@ -150,6 +150,14 @@ class CmsServiceProvider extends ServiceProvider
         // register() time, so publishing is optional.
         $this->publishes([__DIR__.'/../config/cms.php' => config_path('cms.php')], 'cms-config');
 
+        // The site schema (tenants, memberships and invitations, menus, redirects, the
+        // 404 log, the users.is_superadmin alter) under the engine's tag, so
+        // `vendor:publish --tag=cms-migrations` — and cms:install — copies both sets.
+        // Under their own names, as the engine's: the two reference each other both
+        // ways (contents → tenants, redirects → contents), and only the original dates
+        // interleave them in a working order.
+        $this->publishes([__DIR__.'/../database/migrations' => database_path('migrations')], 'cms-migrations');
+
         // The site layer's views (shells, partials, errors, mail, tenancy) under the
         // `cms` namespace, next to the engine's. Apps override individual views by
         // publishing them to views/vendor/cms.

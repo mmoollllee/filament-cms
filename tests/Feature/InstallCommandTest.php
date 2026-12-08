@@ -1,6 +1,12 @@
 <?php
 
+use Illuminate\Database\Events\MigrationEnded;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
+
+use function Orchestra\Testbench\default_migration_path;
 
 /**
  * cms:install writes into the testbench skeleton (config, app/Models, routes,
@@ -120,5 +126,97 @@ it('does not duplicate the frontend routes on a second run', function () {
         $this->artisan('cms:install')->assertSuccessful();
 
         expect(substr_count(File::get(base_path('routes/web.php')), 'content.show'))->toBe(1);
+    });
+});
+
+/**
+ * The migration files $install adds to the app, in file-name order.
+ *
+ * @return list<string>
+ */
+function migrationsPublishedBy(callable $install): array
+{
+    $before = File::glob(database_path('migrations/*.php'));
+
+    $install();
+
+    return array_values(array_diff(File::glob(database_path('migrations/*.php')), $before));
+}
+
+/**
+ * The foreign keys on the connection whose target table does not exist, as
+ * "table.column → target".
+ *
+ * @return list<string>
+ */
+function foreignKeysWithoutTarget(string $connection): array
+{
+    $schema = Schema::connection($connection);
+    $tables = array_column($schema->getTables(), 'name');
+    $missing = [];
+
+    foreach ($tables as $table) {
+        foreach ($schema->getForeignKeys($table) as $foreignKey) {
+            if (! in_array($foreignKey['foreign_table'], $tables, true)) {
+                $missing[] = $table.'.'.implode(',', $foreignKey['columns']).' → '.$foreignKey['foreign_table'];
+            }
+        }
+    }
+
+    return $missing;
+}
+
+it('publishes the migrations of both packages under their own names, and none again on a later run', function () {
+    installCommandSandbox(function () {
+        $shipped = array_map('basename', [
+            ...File::glob(__DIR__.'/../../database/migrations/*.php'),
+            ...File::glob(cms_core_path('database/migrations/*.php')),
+        ]);
+        sort($shipped);
+
+        $published = migrationsPublishedBy(function () {
+            $this->artisan('cms:install')->assertSuccessful();
+        });
+        $this->travel(1)->minute();
+        $publishedAgain = migrationsPublishedBy(function () {
+            $this->artisan('cms:install')->assertSuccessful();
+        });
+
+        expect(array_map('basename', $published))->toBe($shipped)
+            ->and($publishedAgain)->toBe([]);
+    });
+});
+
+it('publishes a schema that a fresh database migrates in file-name order', function () {
+    installCommandSandbox(function () {
+        $published = migrationsPublishedBy(function () {
+            $this->artisan('cms:install')->assertSuccessful();
+        });
+
+        config(['database.connections.fresh' => [
+            'driver' => 'sqlite',
+            'database' => ':memory:',
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ]]);
+
+        // SQLite creates a foreign key to a table that does not exist yet, where
+        // MariaDB refuses the statement — so after each migration, every foreign
+        // key must point at a table an earlier migration created.
+        $foreignKeysAhead = [];
+
+        Event::listen(MigrationEnded::class, function () use (&$foreignKeysAhead): void {
+            array_push($foreignKeysAhead, ...foreignKeysWithoutTarget('fresh'));
+        });
+
+        $this->artisan('migrate', [
+            '--database' => 'fresh',
+            '--path' => [default_migration_path(), ...$published],
+            '--realpath' => true,
+        ])->assertSuccessful();
+
+        expect(array_values(array_unique($foreignKeysAhead)))->toBe([])
+            ->and(DB::connection('fresh')->table('migrations')->pluck('migration')->all())
+            ->toContain(...array_map(fn (string $path): string => basename($path, '.php'), $published));
     });
 });

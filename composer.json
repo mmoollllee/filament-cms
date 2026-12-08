@@ -5,7 +5,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
-        "mmoollllee/filament-cms-core": "^0.26",
+        "mmoollllee/filament-cms-core": "^0.26.4",
         "awcodes/richer-editor": "^2.1",
         "blendbyte/filament-title-with-slug": "^3.0",
         "datlechin/filament-menu-builder": "1.0.4",
