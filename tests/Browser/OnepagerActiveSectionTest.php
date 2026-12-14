@@ -39,11 +39,12 @@ function onepagerWithGallery(): array
  * The onepager of these sections, opened at `$path` on a phone-sized screen.
  *
  * @param  array<string, int>  $sections
+ * @param  array<string, array<string, int>>  $anchors
  * @param  array<string, int>  $delays
  */
-function visitOnepager(string $path, array $sections, bool $screenTall = false, bool $preloaded = false, array $delays = []): AwaitableWebpage
+function visitOnepager(string $path, array $sections, bool $screenTall = false, bool $preloaded = false, array $anchors = [], array $delays = []): AwaitableWebpage
 {
-    app()->instance(OnepagerFixture::class, new OnepagerFixture($sections, $screenTall, $preloaded, $delays));
+    app()->instance(OnepagerFixture::class, new OnepagerFixture($sections, $screenTall, $preloaded, $anchors, $delays));
 
     return visit($path, ['viewport' => ['width' => 390, 'height' => 844]])->assertPathIs($path);
 }
@@ -397,6 +398,31 @@ it('follows the last menu link when an earlier one is still waiting for its sect
     expect($state['sections']['/onepager/contact']['top'])->toBe(OnepagerFixture::HEADER_HEIGHT)
         ->and($state['active'])->toBe('/onepager/contact')
         ->and($state['url'])->toBe('/onepager/contact');
+});
+
+it('lands a link to an anchor on the anchor when its section is still on its way', function (): void {
+    $page = visitOnepager('/onepager/intro', [
+        '/onepager/intro' => 700,
+        '/onepager/services' => 900,
+        '/onepager/team' => 700,
+        '/onepager/contact' => 1000,
+    ], anchors: ['/onepager/services' => ['prices' => 600]], delays: ['/onepager/services' => 1500]);
+
+    // The section after the opening one loads at once, as its neighbour, and takes its time.
+    $services = 'document.querySelector(\'[data-path="/onepager/services"]\')';
+    waitForOnepager($page, $services.".dataset.loading === 'true'");
+
+    $page->click('.site-header a[href="/onepager/services#prices"]');
+
+    waitForOnepager($page, $services.".dataset.loaded === 'true'");
+    $state = onepagerAtRest($page);
+
+    expect($page->script("Math.round(document.getElementById('prices').getBoundingClientRect().top)"))
+        ->toBe($page->script("import('/onepager-js/navigation-shared').then((runtime) => runtime.HEADER_OFFSET)"))
+        ->and($state['active'])->toBe('/onepager/services')
+        ->and($state['url'])->toBe('/onepager/services');
+
+    $page->assertNoJavaScriptErrors();
 });
 
 it('names the section on screen when something else stops a menu link short of its target', function (): void {

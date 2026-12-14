@@ -34,12 +34,14 @@ final class OnepagerFixture
      * @param  array<string, int>  $sections  path (under /onepager/) => height of the section's content in px
      * @param  bool  $screenTall  sections and placeholders at least one screen tall, 32px apart: the package shell
      * @param  bool  $preloaded  every section rendered with its content, none left to load
+     * @param  array<string, array<string, int>>  $anchors  path => [id => offset in px from the top of the section's content]: anchors the header links to
      * @param  array<string, int>  $delays  path => how many ms the section takes to arrive from the endpoint
      */
     public function __construct(
         public readonly array $sections,
         public readonly bool $screenTall = false,
         public readonly bool $preloaded = false,
+        public readonly array $anchors = [],
         public readonly array $delays = [],
     ) {}
 
@@ -60,6 +62,7 @@ final class OnepagerFixture
             'sections' => array_map(fn (string $path): array => [
                 'path' => $path,
                 'label' => $this->label($path),
+                'anchors' => array_keys($this->anchors[$path] ?? []),
                 'content' => ($this->preloaded || $path === $currentPath) ? $this->content($path) : null,
             ], array_keys($this->sections)),
             'screenTall' => $this->screenTall,
@@ -73,7 +76,18 @@ final class OnepagerFixture
     {
         abort_unless(array_key_exists($path, $this->sections), 404);
 
-        return sprintf('<div class="content" style="height: %dpx"><h2>%s</h2></div>', $this->sections[$path], e($this->label($path)));
+        $anchors = array_map(
+            fn (string $id, int $offset): string => sprintf('<p id="%s" style="position: absolute; top: %dpx; margin: 0">%s</p>', e($id), $offset, e(Str::headline($id))),
+            array_keys($this->anchors[$path] ?? []),
+            $this->anchors[$path] ?? [],
+        );
+
+        return sprintf(
+            '<div class="content" style="position: relative; height: %dpx"><h2>%s</h2>%s</div>',
+            $this->sections[$path],
+            e($this->label($path)),
+            implode('', $anchors),
+        );
     }
 
     private function label(string $path): string

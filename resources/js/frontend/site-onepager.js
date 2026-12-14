@@ -75,7 +75,7 @@ export default (rootElement) => ({
     sectionNavigationContexts: new Map(),
     sectionAnchorMap: new Map(),
     sectionAnchorPathMap: new Map(),
-    loadingPaths: new Set(),
+    sectionLoads: new Map(),
     activePath: '/',
     // How a navigation holds the section it went to: 'scrolling' while its smooth scroll
     // is under way (holdWhileScrolling()), 'landed' once it got there (holdLanded()),
@@ -555,14 +555,25 @@ export default (rootElement) => ({
                 void this.loadSection(section.dataset.path);
             });
     },
-    async loadSection(path) {
+    /**
+     * Load the section at `path` into its placeholder. A section already on its way is
+     * waited for, not passed by: a navigation into it needs its content — a link to an
+     * anchor in it found no anchor in the placeholder and stopped at the section's top.
+     */
+    loadSection(path) {
         const section = this.sectionMap.get(path);
 
-        if (!section || section.dataset.loaded === 'true' || this.loadingPaths.has(path)) {
-            return;
+        if (!section || section.dataset.loaded === 'true') {
+            return Promise.resolve();
         }
 
-        this.loadingPaths.add(path);
+        if (!this.sectionLoads.has(path)) {
+            this.sectionLoads.set(path, this.fetchSection(path, section));
+        }
+
+        return this.sectionLoads.get(path);
+    },
+    async fetchSection(path, section) {
         section.dataset.loading = 'true';
 
         try {
@@ -609,7 +620,7 @@ export default (rootElement) => ({
         } catch (error) {
             console.error(error);
         } finally {
-            this.loadingPaths.delete(path);
+            this.sectionLoads.delete(path);
             delete section.dataset.loading;
         }
     },

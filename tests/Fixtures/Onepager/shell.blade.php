@@ -60,6 +60,9 @@
             <nav>
                 @foreach ($sections as $section)
                     <a href="{{ $section['path'] }}">{{ $section['label'] }}</a>
+                    @foreach ($section['anchors'] as $anchor)
+                        <a href="{{ $section['path'] }}#{{ $anchor }}">{{ \Illuminate\Support\Str::headline($anchor) }}</a>
+                    @endforeach
                 @endforeach
             </nav>
         </header>
