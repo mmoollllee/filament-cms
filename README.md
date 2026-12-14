@@ -457,8 +457,12 @@ worth naming.
 `Cms::rootBlockAllowlist()` defaults to `['section']`. A `text` or `media` block
 stored at the top level of `contents.blocks` still **renders on the site** —
 `<x-site.content-blocks>` iterates whatever it finds — but the page builder does
-not list it, so an editor can neither see nor change it, and saving the page drops
-it.
+not show it: Filament only builds a form for an item whose type is one of the
+builder's blocks, so an editor can neither see nor change it. A plain save keeps
+the hidden block where it is. Reordering the visible blocks does not: Filament's
+reorder action puts every item it was not handed after the ones it was, so the
+hidden block moves to the end of the page — a hero stored before the first
+section then renders below it (checked against Filament 5.12).
 
 Either wrap top-level content in a section block (what the builder expects), or
 widen the allowlist for that site:
