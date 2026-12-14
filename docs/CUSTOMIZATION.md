@@ -59,6 +59,9 @@ public function register(): void
     // Opt-in: child menu items as `children` in Menu::linksForLocation() + the flyout.
     // Cms::enableNestedMenus();
 
+    // RichEditor button group: icons of the app's `icon` set besides the arrows (see §7).
+    // Cms::registerButtonIcons(['phone' => 'Telefon', 'mail' => 'E-Mail']);
+
     // Frontend fallback views: footer claim (see §5 for merge-tag labels).
     // Cms::useFooterTagline('…');
 }
@@ -399,6 +402,20 @@ package `LinkPickerPlugin` (internal-path autocomplete modal), `HtmlPreservePlug
 (div/span survival + the HTML source tab), the custom blocks
 (`ButtonGroupBlock`, `NavigationCardGroupBlock`) and the shared toolbar. Override
 `configureRichEditor()` in your PanelProvider subclass to change any of it.
+
+**Button icons** — the button group's icon select offers arrows and chevrons
+(`IconOptions`), drawn from the app's blade-icons set with the prefix `icon`. Offer more
+icons of that set — a phone on a "Termin vereinbaren" `tel:` button, say — from a service
+provider (name => label; they follow the defaults, repeated calls add up):
+
+```php
+Cms::registerButtonIcons(['phone' => 'Telefon', 'mail' => 'E-Mail']);
+```
+
+Each name needs its file in the set (`resources/icons/phone.svg`); a registered name
+without its file is reported, and the button renders without an icon. A stored icon
+name that is not offered renders no icon. `tel:`/`mailto:` buttons keep their classes and
+icon once `RichText::render()` has hidden the address.
 
 **Adding a TipTap extension** (preserve/render more custom markup): implement the PHP
 side (`Tiptap\Core\{Node,Mark}` subclass — see `src/Tiptap/`), the JS side
@@ -1103,10 +1120,13 @@ uploads dies part-way through with `Allowed memory size … exhausted` in `GdDri
 `IMAGE_DRIVER=imagick` wherever the extension is available — it manages its own buffers
 outside PHP's limit — and raise `memory_limit` where it is not.
 
-Non-raster media in the library (SVG, PDF, video, ICO) still get the vendor's four
-frontend conversions registered, so a regenerate reports one failure per such file
-(`unable to open file … magick-…` for an SVG). Harmless — the original is what gets
-served — but noisy.
+Images the pipeline cannot rasterize — SVG and ICO — get no conversions at all: Spatie's
+SVG generator draws a file at its viewBox size for every conversion (an 11223×7203 logo
+took about 17 s and more memory than a queue worker has), and nothing would serve the
+result — `MediaUrlResolver` and the Mediathek show the original. An SVG uploaded before
+keeps its old derivatives on the disk, and their flags and srcset on its row, until
+`cms:media:prune` deletes them; it is served from the original either way. PDFs and videos keep the vendor's four frontend
+conversions (a video's stills are its `thumb` and `responsive`).
 
 Both affect NEW conversions only. To apply them to existing media:
 

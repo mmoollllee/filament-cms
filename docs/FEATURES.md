@@ -613,7 +613,10 @@ use Mmoollllee\Cms\Fields\LinkFields;
 **Custom blocks** — block-level components inside rich text:
 `ButtonGroupBlock` (CTA button rows — 7 variants, 3 sizes, icons, alignment) and
 `NavigationCardGroupBlock` (mini teaser cards with label/description/arrow). Both render
-through `<x-site.rich-editor.*>` views you can override per app.
+through `<x-site.rich-editor.*>` views you can override per app. The button icons are
+arrows and chevrons from the app's `icon` blade-icons set; an app offers its own icons
+of that set with `Cms::registerButtonIcons(['phone' => 'Telefon'])` (name => label,
+listed after the defaults). A button whose icon is not offered renders without one.
 
 **HTML preservation** — `HtmlPreservePlugin` + the package's TipTap extensions keep
 class-carrying `<div>`/`<span>` markup — and `<button>` elements — intact through TipTap's
@@ -776,7 +779,8 @@ group Inhalt), folders, search, filters, bulk actions, image editor, central
 - `CmsMediaLibraryDriver` owns behavior: tenancy auto-detected from the Filament tenant
   (items + folders stamped and scoped per tenant), disk from `Cms::useMediaDisk()`
   (default `public`), policy re-bridge, conversions (`responsive`, `800`, `400`, `thumb`
-  + `og` 1200×630 for social embeds) — swappable via `Cms::useMediaDriver()`.
+  + `og` 1200×630 for social embeds; none for SVG and ICO, which are always served as
+  the original) — swappable via `Cms::useMediaDriver()`.
 - **Conversion budget** (`cms.media`) — the frontend conversions render as **WebP**
   (`format`, default `webp`; `og` stays `jpg` via `og_format` because messenger
   link-preview crawlers still lag on WebP), and the `responsive` conversion is capped to
@@ -873,7 +877,8 @@ group Inhalt), folders, search, filters, bulk actions, image editor, central
 - `cms:media:prune` reclaims disk the library never cleans up itself: conversions
   superseded by a format/size change (the library only knows the name it writes *today*,
   so a `jpg`→`webp` switch abandons the old file), srcset candidates dropped by a
-  narrower `max_width`, `{id}/` directories with no media row, and private
+  narrower `max_width`, the files, flags and srcset of conversions a file no longer
+  gets (an SVG's, since SVGs get none), `{id}/` directories with no media row, and private
   `{id}-{token}/` directories a move to a new token left behind — checked against the
   row right before deleting, never one that holds the row's only copy after a move was
   cut short, and never a folder that merely looks like one (`2024-Betriebsanleitungen/`
@@ -1018,8 +1023,14 @@ show a logo in e-mail. Absolute URLs throughout (mail clients have no base URL).
 
 ## Spam protection
 
-- **Obfuscated contact links** everywhere rich text renders (`SpamprotectHtml` converts
-  `mailto:`/`tel:` links to `yannkuesthardt/laravel-spamprotect` components).
+- **Obfuscated contact links** everywhere rich text renders (`SpamprotectHtml` swaps the
+  address of a `mailto:`/`tel:` link for the encrypted token
+  `yannkuesthardt/laravel-spamprotect`'s script opens on click). The link keeps its
+  class, other attributes and content, so a phone button stays a button, icon included.
+  Where the address would still show — as the link text, `0731 1234` on `tel:+497311234`
+  included, or in an attribute such as a tooltip — it is written as numeric character
+  references; `wire:navigate` is dropped, since it would turn the click into a jump to
+  the page's own `#`.
 - **Spam quiz for forms** — tenants manage question/answer pairs in their profile
   (`HasSpamQuestions` tenant trait, seeded defaults in `DefaultSpamQuestions`); Livewire
   forms `use WithSpamQuiz` to render + validate a random question

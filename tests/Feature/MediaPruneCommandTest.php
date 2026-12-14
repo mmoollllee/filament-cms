@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Mmoollllee\Cms\Cms;
+use RalphJSmit\Filament\MediaLibrary\FilamentMediaLibrary;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Workbench\App\Models\Tenant;
 
@@ -359,16 +360,24 @@ it('leaves conversions alone when the media row\'s model is unresolvable', funct
     $media = libraryMedia($tenant);
 
     $stray = $media->getKey().'/conversions/pic-responsive.jpg';
+    $candidate = $media->getKey().'/responsive-images/pic___responsive_400_300.webp';
     Storage::disk('public')->put($stray, 'old');
+    Storage::disk('public')->put($candidate, 'old');
 
     // A morph alias dropped from the map. The library answers "no conversions"
-    // and "I cannot tell you" identically, and the second must not delete.
+    // and "I cannot tell you" identically, and the second must not delete —
+    // neither files nor the row's record of its conversions.
     $media->model_type = 'a_type_that_no_longer_exists';
+    $media->generated_conversions = ['responsive' => true];
+    $media->responsive_images = ['responsive' => ['urls' => ['pic___responsive_400_300.webp']]];
     $media->save();
 
     $this->artisan('cms:media:prune --force')->assertSuccessful();
 
-    expect(Storage::disk('public')->exists($stray))->toBeTrue();
+    expect(Storage::disk('public')->exists($stray))->toBeTrue()
+        ->and(Storage::disk('public')->exists($candidate))->toBeTrue()
+        ->and($media->fresh()->generated_conversions)->toBe(['responsive' => true])
+        ->and($media->fresh()->responsive_images)->toBe(['responsive' => ['urls' => ['pic___responsive_400_300.webp']]]);
 });
 
 it('refuses to prune while jobs are still queued', function () {
@@ -406,4 +415,87 @@ it('keeps the original-level srcset when the conversion files are gone', functio
 
     expect(Storage::disk('public')->exists($directories['responsive'].$originalLevel))->toBeTrue()
         ->and($media->fresh()->responsive_images)->toHaveKey('media_library_original');
+});
+
+/*
+ * A file keeps the conversions it once got on record after its model stopped
+ * giving them — an SVG since the driver no longer converts SVGs. Prune deletes
+ * their files and drops their flags and srcset with them.
+ */
+
+function unconvertedSvgMedia(): Media
+{
+    return itemMedia(makeLibraryFile(Tenant::factory()->create(), 'logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16"/></svg>'));
+}
+
+it('drops the conversions a file no longer gets, with their files', function () {
+    $media = unconvertedSvgMedia();
+    $directories = mediaDirectories($media);
+
+    $conversion = $directories['conversions'].'logo-responsive.webp';
+    $candidate = 'logo___responsive_400_300.webp';
+    Storage::disk('public')->put($conversion, 'old');
+    Storage::disk('public')->put($directories['responsive'].$candidate, 'old');
+
+    $media->generated_conversions = ['responsive' => true, 'thumb' => true];
+    $media->responsive_images = ['responsive' => ['urls' => [$candidate]]];
+    $media->save();
+
+    $this->artisan('cms:media:prune --force')->assertSuccessful();
+
+    $media->refresh();
+
+    expect(Storage::disk('public')->exists($conversion))->toBeFalse()
+        ->and(Storage::disk('public')->exists($directories['responsive'].$candidate))->toBeFalse()
+        ->and($media->generated_conversions)->toBe([])
+        ->and($media->responsive_images)->toBe([]);
+});
+
+it('drops the flags of conversions a file no longer gets when no file is left', function () {
+    $media = unconvertedSvgMedia();
+    $media->generated_conversions = ['responsive' => true, 'thumb' => true];
+    $media->save();
+
+    $this->artisan('cms:media:prune --force')->assertSuccessful();
+
+    expect($media->fresh()->generated_conversions)->toBe([]);
+});
+
+it('reports the conversions a file no longer gets without dropping them on a dry run', function () {
+    $media = unconvertedSvgMedia();
+    $media->generated_conversions = ['responsive' => true];
+    $media->save();
+
+    $this->artisan('cms:media:prune --dry-run')
+        ->expectsOutputToContain('no longer gets (responsive)')
+        ->assertSuccessful();
+
+    expect($media->fresh()->generated_conversions)->toBe(['responsive' => true]);
+});
+
+it('keeps the original-level srcset when the rendered conversion is switched off', function () {
+    $tenant = Tenant::factory()->create();
+    $media = libraryMedia($tenant);
+    $directories = mediaDirectories($media);
+
+    $rendered = 'pic___responsive_1920_1440.webp';
+    $originalLevel = 'pic___media_library_original_4032_3024.jpg';
+    Storage::disk('public')->put($directories['responsive'].$rendered, 'old');
+    Storage::disk('public')->put($directories['responsive'].$originalLevel, 'keep');
+
+    $media->responsive_images = [
+        'responsive' => ['urls' => [$rendered]],
+        'media_library_original' => ['urls' => [$originalLevel]],
+    ];
+    $media->save();
+
+    // Without the rendered conversion, the original-level set is the srcset
+    // the resolver serves.
+    FilamentMediaLibrary::get()->getDriver()->conversionResponsive(false);
+
+    $this->artisan('cms:media:prune --force')->assertSuccessful();
+
+    expect(Storage::disk('public')->exists($directories['responsive'].$rendered))->toBeFalse()
+        ->and(Storage::disk('public')->exists($directories['responsive'].$originalLevel))->toBeTrue()
+        ->and($media->fresh()->responsive_images)->toBe(['media_library_original' => ['urls' => [$originalLevel]]]);
 });

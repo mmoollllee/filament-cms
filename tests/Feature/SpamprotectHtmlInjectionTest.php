@@ -1,13 +1,14 @@
 <?php
 
 /*
- * SpamprotectHtml rebuilds editorial mailto:/tel: anchors through Blade.
+ * SpamprotectHtml protects editorial mailto:/tel: anchors in the parsed
+ * document; it used to rebuild them through Blade.
  *
  * The label comes from editorial content, so it must never reach Blade as
  * TEMPLATE SOURCE — Blade compiles its first argument, and e() does not escape
- * `{{ }}`, `{!! !!}` or `@php`. A concatenated label therefore executed PHP on
- * the server; these tests pin the data-binding that closed it, plus the plain
- * behaviour that must keep working.
+ * `{{ }}`, `{!! !!}` or `@php`. A concatenated label once executed PHP on the
+ * server; these tests pin that a label stays text, plus the plain behaviour
+ * that must keep working.
  */
 
 use Mmoollllee\Cms\Support\SpamprotectHtml;

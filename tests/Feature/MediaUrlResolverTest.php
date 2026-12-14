@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Storage;
 use Mmoollllee\Cms\Support\AssetUrlResolver;
 use Mmoollllee\Cms\Support\Media\MediaUrlResolver;
 use RalphJSmit\Filament\Explore\Data\FileData;
+use RalphJSmit\Filament\MediaLibrary\FilamentMediaLibrary;
 use Workbench\App\Models\Tenant;
 
 /*
@@ -105,6 +106,25 @@ it('generates srcset from responsive conversions and degrades without a disk bas
     MediaUrlResolver::flush();
 
     expect(MediaUrlResolver::srcset($item->getKey()))->toBeNull();
+});
+
+it('serves the original-level srcset while the rendered conversion is switched off', function () {
+    $item = makeLibraryImage(Tenant::factory()->create());
+    $media = itemMedia($item);
+
+    // What the row recorded while `responsive` was on, next to the candidates
+    // generated off the original.
+    $media->responsive_images = [
+        'responsive' => ['urls' => ['pic___responsive_400_300.webp'], 'base64svg' => ''],
+        'media_library_original' => ['urls' => ['pic___media_library_original_800_600.png'], 'base64svg' => ''],
+    ];
+    $media->save();
+
+    FilamentMediaLibrary::get()->getDriver()->conversionResponsive(false);
+    MediaUrlResolver::flush();
+
+    expect(MediaUrlResolver::srcset($item->getKey()))->toContain('pic___media_library_original_800_600.png')
+        ->not->toContain('pic___responsive_400_300.webp');
 });
 
 it('preloads every ref of a block tree with a single query', function () {
