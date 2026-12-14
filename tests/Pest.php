@@ -4,12 +4,18 @@ use Filament\Facades\Filament;
 use Mmoollllee\Cms\CmsCoreServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mmoollllee\Cms\Support\Tenancy\CurrentTenant;
+use Mmoollllee\Cms\Tests\BrowserTestCase;
 use Mmoollllee\Cms\Tests\TestCase;
 use Workbench\App\Models\Tenant;
 use Workbench\App\Models\User;
 use Workbench\Database\Seeders\DatabaseSeeder;
 
 uses(TestCase::class, RefreshDatabase::class)->in('Feature');
+uses(BrowserTestCase::class)->in('Browser');
+
+// Static in the plugin: set once for every browser test, so no test file's choice leaks
+// into the files that run after it.
+pest()->browser()->timeout(20000);
 
 /**
  * A path inside the content engine (mmoollllee/filament-cms-core), wherever Composer

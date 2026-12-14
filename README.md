@@ -412,7 +412,10 @@ is written as executable documentation.
 
 ```bash
 composer install                     # needs auth.json for packages.filamentphp.com
+npm install                          # Playwright, for the browser tests (tests/Browser)
+npx playwright install chromium webkit # …and the browsers it drives
 composer test                        # vendor/bin/pest
+composer test:webkit                 # the browser tests again, in WebKit (Safari's engine)
 vendor/bin/testbench filament:assets # once after install — else the panel is unstyled
 vendor/bin/testbench migrate:fresh   # migrate + seed the persistent serve DB
 composer serve                       # http://127.0.0.1:8000

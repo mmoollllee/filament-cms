@@ -8,6 +8,12 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
+        <!-- Chromium through pestphp/pest-plugin-browser, WebKit with
+             `composer test:webkit`: `npm install` and
+             `npx playwright install chromium webkit` first. -->
+        <testsuite name="Browser">
+            <directory>tests/Browser</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>

@@ -1,6 +1,7 @@
 import {
     anchorIdFromHash,
     debounce,
+    HEADER_OFFSET,
     HISTORY_SETTLE_MS,
     indicatorLabel as resolveIndicatorLabel,
     isUnmodifiedPrimaryClick,
@@ -13,6 +14,40 @@ import {
     scrollWindowTo,
     selectorEscape,
 } from './navigation-shared';
+
+/** The visitor's own hand on the page: wheel, touch, a press on the scrollbar, keyboard. */
+const VISITOR_INPUT_EVENTS = ['wheel', 'pointerdown', 'keydown'];
+
+/** Input this recent makes a scroll the visitor's own, whatever moved along with it. */
+const VISITOR_INPUT_WINDOW_MS = 300;
+
+/** No scroll frame for this long: a smooth scroll has come to rest. */
+const SMOOTH_SCROLL_SETTLE_MS = 200;
+
+/** A smooth scroll is aimed anew at most this often: each aim starts it over from rest. */
+const REAIM_INTERVAL_MS = 100;
+
+/** Whether a scroll with this behavior animates — `auto` follows the page's `scroll-behavior`. */
+const scrollsSmoothly = (behavior) => behavior === 'smooth'
+    || (behavior === 'auto' && window.getComputedStyle(document.documentElement).scrollBehavior === 'smooth');
+
+/** An element's top in the document (px). */
+const documentTop = (element) => element.getBoundingClientRect().top + window.scrollY;
+
+/**
+ * How far the page still has to scroll to close a distance of `delta` px — less where it
+ * cannot scroll that far, nothing where it is at its end.
+ */
+const remainingScroll = (delta) => {
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+    return Math.min(Math.max(window.scrollY + delta, 0), maxScroll) - window.scrollY;
+};
+
+/** How far a section is from where `scrollIntoView({ block: 'start' })` puts it (px). */
+const sectionLandingDelta = (section) => section.getBoundingClientRect().top
+    - (parseFloat(window.getComputedStyle(section).scrollMarginTop) || 0)
+    - (parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
 
 /**
  * Alpine component behind the onepager shell (`frontend/onepager.blade.php`).
@@ -42,13 +77,30 @@ export default (rootElement) => ({
     sectionAnchorPathMap: new Map(),
     loadingPaths: new Set(),
     activePath: '/',
+    // How a navigation holds the section it went to: 'scrolling' while its smooth scroll
+    // is under way (holdWhileScrolling()), 'landed' once it got there (holdLanded()),
+    // null once the page is scrolled on. The URL names the section from the start,
+    // before the opening jump has run.
+    hold: 'landed',
+    // The smooth navigation under way: its section, where it goes, how it scrolls there.
+    navigation: null,
+    // What a landed navigation went to: the section, or the anchor inside it.
+    heldElement: null,
+    // The page's own overflow-anchor while a smooth navigation has scroll anchoring off.
+    overflowAnchorBefore: null,
+    navigations: 0,
+    visitorInputAt: Number.NEGATIVE_INFINITY,
     menuOpen: false,
     lastSectionTop: null,
+    lastScrollY: null,
+    lastHeldOffset: null,
+    lastFrameScrollY: null,
     popstateHandled: false,
     init() {
         this.scrollFrame = rafThrottle(() => this.handleScrollFrame());
         this.resizeFrame = rafThrottle(() => this.handleResizeFrame());
         this.settleHistory = debounce(() => this.replaceHistory(this.activePath), HISTORY_SETTLE_MS);
+        this.settleSmoothScroll = debounce(() => this.landHold(), SMOOTH_SCROLL_SETTLE_MS);
 
         this.sections = Array.from(this.rootElement.querySelectorAll('.onepager-section'));
         this.sectionMap = new Map(this.sections.map((section) => [section.dataset.path, section]));
@@ -86,19 +138,24 @@ export default (rootElement) => ({
         this.prefetchAdjacent(this.activePath);
         this.updateDocumentTitle(this.titleForPath(this.activePath));
 
+        this.visitorInput = new AbortController();
+        VISITOR_INPUT_EVENTS.forEach((type) => window.addEventListener(type, () => this.noteVisitorInput(), {
+            capture: true,
+            passive: true,
+            signal: this.visitorInput.signal,
+        }));
+
         window.requestAnimationFrame(async () => {
             const aliasedSectionPath = this.sectionPathFromHash(window.location.hash);
 
             if (aliasedSectionPath !== null) {
                 await this.goToSection(aliasedSectionPath, false, 'auto', true);
-                this.trackSectionTop();
 
                 return;
             }
 
             await this.goToSection(this.activePath, false, 'auto', true);
             await this.handleHashNavigation(window.location.hash, this.activePath, 'auto');
-            this.trackSectionTop();
         });
     },
     /**
@@ -115,7 +172,7 @@ export default (rootElement) => ({
      * silently changing to another one.
      *
      * Browsers call this scroll anchoring and Chromium does it natively — but
-     * WebKit implements none of it, and even where it exists it is suppressed
+     * WebKit long implemented none of it, and even where it exists it is suppressed
      * for the very layout changes that matter here (a computed `position`
      * change, which is exactly what a slider pinning itself does).
      *
@@ -139,6 +196,18 @@ export default (rootElement) => ({
         }
 
         this.heightObserver = new ResizeObserver((entries) => {
+            // A smooth navigation under way keeps itself on course instead: a section at
+            // or above its target changing height moves the target (or the anchor in it).
+            if (this.hold === 'scrolling') {
+                const targetIndex = this.sections.indexOf(this.sectionMap.get(this.navigation.path));
+
+                if (entries.some((entry) => this.sections.indexOf(entry.target) <= targetIndex)) {
+                    this.reaimSmoothScroll();
+                }
+
+                return;
+            }
+
             const active = this.sectionMap.get(this.activePath);
             const activeIndex = this.sections.indexOf(active);
 
@@ -159,7 +228,9 @@ export default (rootElement) => ({
                 return;
             }
 
-            window.scrollBy(0, drift);
+            // At once: on a page with `scroll-behavior: smooth` an animated correction
+            // would go on scrolling the page after it was recorded as done.
+            window.scrollBy({ top: drift, behavior: 'instant' });
             this.trackSectionTop();
         });
 
@@ -168,6 +239,225 @@ export default (rootElement) => ({
     destroy() {
         this.loadingObserver?.disconnect();
         this.heightObserver?.disconnect();
+        this.visitorInput?.abort();
+        this.releaseHold();
+    },
+    /**
+     * Keep the section a navigation landed on active until the page is scrolled on — by
+     * the visitor or by a script — rather than by the browser's scroll anchoring or this
+     * component's drift corrections.
+     *
+     * Those say nothing about what the visitor reads, and judged by the screen of that
+     * moment they mislead twice over: the jump lands a section right below the
+     * placeholder of the one before, and a section above that has just grown has pushed
+     * the active one down, uncorrected so far (the scroll frame runs before the
+     * ResizeObserver in a browser frame). A scroll frame that took that for the reading
+     * position would leave the drift correction nothing to correct.
+     *
+     * Where the navigation landed is the reading position the drift correction holds the
+     * section at, and the hold ends with a scroll that moved the page while `element` —
+     * the section, or the anchor inside it the navigation went to — kept its place in the
+     * document (scrolledOn()).
+     */
+    holdLanded(element) {
+        this.clearNavigation();
+        this.hold = 'landed';
+        this.heldElement = element;
+        this.suspendScrollAnchoring(false);
+        this.trackSectionTop();
+    },
+    /**
+     * A smooth navigation is under way, to `navigation.element` in the section at
+     * `navigation.path`. The browser fixes the end of a smooth scroll as it starts, and
+     * cuts the scroll short at any other scroll of the page. So the component keeps it on
+     * course itself while it runs: the browser's scroll anchoring is off
+     * (suspendScrollAnchoring()), a target moving in the document aims the scroll anew
+     * (reaimSmoothScroll()), and once the scroll has come to rest the navigation lands
+     * (landHold()). Meanwhile the page names the section on screen, as on any scroll.
+     *
+     * @param {{ path: string, element: Element, scroll: function(string): void, delta: function(): number }} navigation
+     *        `scroll(behavior)` scrolls to the element as the navigation did; `delta()`
+     *        is how far the element is from where that puts it
+     */
+    holdWhileScrolling(navigation) {
+        this.clearNavigation();
+        this.hold = 'scrolling';
+        this.heldElement = null;
+        this.navigation = {
+            ...navigation,
+            offset: documentTop(navigation.element),
+            aimedAt: performance.now(),
+            frameOffset: documentTop(navigation.element),
+            remaining: Math.abs(remainingScroll(navigation.delta())),
+            reaimTimer: null,
+        };
+        this.lastFrameScrollY = window.scrollY;
+        this.suspendScrollAnchoring(true);
+        this.settleSmoothScroll();
+    },
+    /**
+     * A frame of the smooth navigation's scroll. One that takes the page away from the
+     * target while the target stays put is not that scroll: the visitor scrolls by a
+     * route no input event reaches (a scroll chained on from an embedded map or video),
+     * and the navigation is theirs to end.
+     */
+    followSmoothScroll() {
+        const navigation = this.navigation;
+        const offset = documentTop(navigation.element);
+        const remaining = Math.abs(remainingScroll(navigation.delta()));
+
+        if (Math.abs(offset - navigation.frameOffset) <= 1 && remaining > navigation.remaining + 1) {
+            this.abandonNavigation();
+
+            return;
+        }
+
+        navigation.frameOffset = offset;
+        navigation.remaining = remaining;
+
+        // Frames keep coming while the scroll is under way.
+        this.settleSmoothScroll();
+    },
+    /**
+     * Something at or above the target of the smooth navigation changed height while the
+     * scroll is under way: the target moved, the end of the browser's smooth scroll did
+     * not. Aim the scroll anew at where the target is now — scrolling by the drift
+     * instead would cut the smooth scroll short. Each aim starts the scroll over from
+     * rest, so the scroll is aimed anew at most every REAIM_INTERVAL_MS, the last time
+     * once the target stopped moving; a pixel either way is layout noise.
+     */
+    reaimSmoothScroll() {
+        const navigation = this.navigation;
+
+        if (this.hold !== 'scrolling' || !navigation) {
+            return;
+        }
+
+        if (Math.abs(documentTop(navigation.element) - navigation.offset) <= 1) {
+            return;
+        }
+
+        // Not at rest while there is still aiming to do.
+        this.settleSmoothScroll();
+
+        const wait = navigation.aimedAt + REAIM_INTERVAL_MS - performance.now();
+
+        if (wait > 0) {
+            clearTimeout(navigation.reaimTimer);
+            navigation.reaimTimer = setTimeout(() => this.reaimSmoothScroll(), wait);
+
+            return;
+        }
+
+        navigation.scroll('smooth');
+        navigation.offset = documentTop(navigation.element);
+        navigation.aimedAt = performance.now();
+    },
+    /**
+     * The smooth navigation's scroll has come to rest. Where it reached its target, the
+     * target's section is the one being read, held there (holdLanded()). Where something
+     * else took the page elsewhere first — the visitor by a route no input event reaches,
+     * a script, a stall — the page goes on naming the section on screen.
+     */
+    landHold() {
+        const navigation = this.navigation;
+
+        if (this.hold !== 'scrolling' || !navigation) {
+            return;
+        }
+
+        // Still moving: a stall held back the frames that would have said so.
+        if (Math.abs(window.scrollY - this.lastFrameScrollY) >= 1) {
+            this.settleSmoothScroll();
+
+            return;
+        }
+
+        if (Math.abs(remainingScroll(navigation.delta())) > 1) {
+            this.abandonNavigation();
+
+            return;
+        }
+
+        if (this.activePath !== navigation.path) {
+            this.activePath = navigation.path;
+            this.prefetchAdjacent(this.activePath);
+            this.updateDocumentTitle(this.titleForPath(this.activePath));
+            this.settleHistory();
+        }
+
+        this.holdLanded(navigation.element);
+    },
+    releaseHold() {
+        this.clearNavigation();
+        this.hold = null;
+        this.heldElement = null;
+        this.suspendScrollAnchoring(false);
+    },
+    /**
+     * The smooth navigation ends short of its target. The URL it pushed follows the
+     * section on screen again, as on any scroll.
+     */
+    abandonNavigation() {
+        this.releaseHold();
+        this.settleHistory();
+    },
+    clearNavigation() {
+        clearTimeout(this.navigation?.reaimTimer);
+        this.navigation = null;
+    },
+    /**
+     * The visitor's hand is on the page. It ends a smooth navigation still under way:
+     * they take over from it. A landed hold ends only once the page actually scrolls
+     * (scrolledOn()) — a tap or a key press that scrolls nothing leaves it as it is.
+     */
+    noteVisitorInput() {
+        this.visitorInputAt = performance.now();
+
+        if (this.hold === 'scrolling') {
+            this.abandonNavigation();
+        }
+    },
+    /**
+     * The browser's own scroll anchoring adjusts the page while sections load — a section
+     * between the target and the screen growing, such as a neighbour the navigation loads
+     * as it sets off. In WebKit an adjustment before a smooth scroll's first step ends that
+     * scroll on the spot. While the component's own smooth scroll is under way it keeps
+     * that scroll on course itself (reaimSmoothScroll()), so anchoring is off for the page
+     * meanwhile and back as the page had it once the scroll is over.
+     */
+    suspendScrollAnchoring(suspend) {
+        const style = document.documentElement.style;
+
+        if (suspend && this.overflowAnchorBefore === null) {
+            this.overflowAnchorBefore = style.overflowAnchor;
+            style.overflowAnchor = 'none';
+        } else if (!suspend && this.overflowAnchorBefore !== null) {
+            style.overflowAnchor = this.overflowAnchorBefore;
+            this.overflowAnchorBefore = null;
+        }
+    },
+    /**
+     * Whether the page was scrolled on since the held element was last seen: it moved,
+     * while the element kept its place in the document. When something above changes
+     * height, the element moves within the document, and the scroll that goes with that —
+     * the browser's scroll anchoring, a drift correction — is not anyone scrolling on.
+     * Right after the visitor's own input, any scroll is theirs, whatever moved with it.
+     */
+    scrolledOn() {
+        if (!this.heldElement || this.lastScrollY === null) {
+            return false;
+        }
+
+        if (Math.abs(window.scrollY - this.lastScrollY) < 1) {
+            return false;
+        }
+
+        if (performance.now() - this.visitorInputAt < VISITOR_INPUT_WINDOW_MS) {
+            return true;
+        }
+
+        return Math.abs(documentTop(this.heldElement) - this.lastHeldOffset) < 1;
     },
     sectionNavigationContext(path) {
         return this.sectionNavigationContexts.get(path) ?? null;
@@ -323,39 +613,71 @@ export default (rootElement) => ({
             delete section.dataset.loading;
         }
     },
+    /**
+     * Scroll to the section at `path` and make it the active one — at once for a jump, on
+     * arrival for a smooth scroll (holdWhileScrolling()). Resolves false where a later
+     * navigation set off while this one waited for its section: that one wins.
+     */
     async goToSection(path, pushState = false, behavior = 'smooth', forceScroll = false) {
         const section = this.sectionMap.get(path);
 
         if (!section) {
-            return;
+            return false;
         }
+
+        const navigation = ++this.navigations;
 
         await this.loadSection(path);
 
-        if (forceScroll || path !== this.activePath) {
-            section.scrollIntoView({
-                behavior,
-                block: 'start',
-            });
+        if (navigation !== this.navigations) {
+            return false;
         }
 
-        this.activePath = path;
-        this.prefetchAdjacent(this.activePath);
-        this.updateDocumentTitle(this.titleForPath(this.activePath));
+        const scrolls = forceScroll || path !== this.activePath;
+        const scroll = (scrollBehavior) => section.scrollIntoView({
+            behavior: scrollBehavior,
+            block: 'start',
+        });
+
+        if (scrolls) {
+            scroll(behavior);
+        }
+
+        if (scrolls && scrollsSmoothly(behavior)) {
+            this.holdWhileScrolling({
+                path,
+                element: section,
+                scroll,
+                delta: () => sectionLandingDelta(section),
+            });
+            this.prefetchAdjacent(path);
+        } else {
+            this.activePath = path;
+
+            // Already there (the visitor scrolled into it while it loaded): nothing to hold.
+            if (scrolls) {
+                this.holdLanded(section);
+            }
+
+            this.prefetchAdjacent(this.activePath);
+            this.updateDocumentTitle(this.titleForPath(this.activePath));
+        }
 
         if (pushState) {
-            this.pushHistory(this.activePath);
+            this.pushHistory(path);
         }
 
         window.requestAnimationFrame(() => {
             this.updateViewportState();
         });
+
+        return true;
     },
     async navigateToSection(path, pushState = true, behavior = 'smooth', hash = '') {
         this.closeMenu();
 
-        if (path !== this.activePath) {
-            await this.goToSection(path, false, hash ? 'auto' : behavior);
+        if (path !== this.activePath && !(await this.goToSection(path, false, hash ? 'auto' : behavior))) {
+            return;
         }
 
         const sectionAnchor = this.sectionAnchorForPath(path);
@@ -440,6 +762,13 @@ export default (rootElement) => ({
         if (section) {
             this.lastSectionTop = section.getBoundingClientRect().top;
         }
+
+        this.trackScrollPosition();
+    },
+    /** Where the page and the held element in it were last seen, for scrolledOn(). */
+    trackScrollPosition() {
+        this.lastScrollY = window.scrollY;
+        this.lastHeldOffset = this.heldElement ? documentTop(this.heldElement) : null;
     },
     /** Extension hook: core resize handling is the rAF'd drift correction only.
      *  Overrides that cache viewport geometry reset their caches here, then
@@ -450,14 +779,16 @@ export default (rootElement) => ({
     handleResizeFrame() {
         const section = this.sectionMap.get(this.activePath);
 
-        if (section && this.lastSectionTop !== null) {
+        if (this.hold === 'scrolling') {
+            this.reaimSmoothScroll();
+        } else if (section && this.lastSectionTop !== null) {
             const drift = section.getBoundingClientRect().top - this.lastSectionTop;
 
             if (Math.abs(drift) > 1) {
-                window.scrollBy(0, drift);
+                window.scrollBy({ top: drift, behavior: 'instant' });
             }
 
-            this.lastSectionTop = section.getBoundingClientRect().top;
+            this.trackSectionTop();
         }
 
         this.updateViewportState();
@@ -466,9 +797,31 @@ export default (rootElement) => ({
         this.scrollFrame();
     },
     handleScrollFrame() {
-        this.determineActivePath();
+        if (this.hold === 'landed') {
+            if (this.scrolledOn()) {
+                this.releaseHold();
+            } else {
+                // The page moved with the held element, not on from it: go on from here.
+                this.trackScrollPosition();
+            }
+        } else if (this.hold === 'scrolling') {
+            this.followSmoothScroll();
+        }
+
+        this.lastFrameScrollY = window.scrollY;
+
+        // A landed navigation holds its section; otherwise the page names the one read.
+        if (this.hold !== 'landed') {
+            this.determineActivePath();
+        }
+
         this.updateViewportState();
-        this.trackSectionTop();
+
+        // The reading position the drift correction holds: where a navigation landed,
+        // or wherever the page has got to.
+        if (this.hold !== 'landed') {
+            this.trackSectionTop();
+        }
     },
     /**
      * Extension hook: recompute everything derived from the current viewport
@@ -487,15 +840,49 @@ export default (rootElement) => ({
 
         return this.sections[direction === 'up' ? index - 1 : index + 1] ?? null;
     },
+    /**
+     * Where on the screen the visitor reads (px from the top): halfway down. Through the
+     * first and the last half screen of scrolling it moves on to the top and the bottom
+     * edge, so that a first or last section shorter than half a screen is read too — at
+     * the very top and at the very end of the page. A page with less than half a screen
+     * to scroll moves the line across the whole screen on the way.
+     */
+    readingLine() {
+        const halfScreen = window.innerHeight / 2;
+        const scrollRange = document.documentElement.scrollHeight - window.innerHeight;
+
+        if (scrollRange < halfScreen) {
+            return scrollRange > 0 ? window.scrollY / scrollRange * window.innerHeight : halfScreen;
+        }
+
+        const scrollToEnd = scrollRange - window.scrollY;
+
+        return Math.min(window.scrollY, halfScreen) + Math.max(0, halfScreen - scrollToEnd);
+    },
+    /**
+     * The section being read is the one covering the reading line — or, where the line
+     * falls between sections (a gap, the header, the footer), the one nearest to it.
+     *
+     * Covering, not the nearest centre: a section taller than the screen stays active as
+     * long as the visitor reads it. Measured by its centre it lost to a small neighbour
+     * long before its end — to the placeholder above it, right after a deep link to it.
+     * Sections one screen tall, as the package shell renders them, switch where they did
+     * by either measure: halfway between them.
+     */
     determineActivePath() {
-        const viewportCenter = window.innerHeight / 2;
+        const readingLine = this.readingLine();
         let nextActivePath = this.activePath;
         let bestDistance = Number.POSITIVE_INFINITY;
 
         this.sections.forEach((section) => {
             const rect = section.getBoundingClientRect();
-            const sectionCenter = rect.top + (rect.height / 2);
-            const distance = Math.abs(sectionCenter - viewportCenter);
+
+            // Not rendered (display: none): there is nothing of it to read.
+            if (rect.width === 0 && rect.height === 0) {
+                return;
+            }
+
+            const distance = Math.max(rect.top - readingLine, readingLine - rect.bottom, 0);
 
             if (distance < bestDistance) {
                 bestDistance = distance;
@@ -585,6 +972,17 @@ export default (rootElement) => ({
         }
 
         scrollWindowTo(target, behavior);
+
+        if (scrollsSmoothly(behavior)) {
+            this.holdWhileScrolling({
+                path,
+                element: target,
+                scroll: (scrollBehavior) => scrollWindowTo(target, scrollBehavior),
+                delta: () => target.getBoundingClientRect().top - HEADER_OFFSET,
+            });
+        } else {
+            this.holdLanded(target);
+        }
 
         return true;
     },

@@ -10,3 +10,4 @@ auth.json
 .vscode/
 /workbench/database/database.sqlite
 .phpunit.result.cache
+/tests/Browser/Screenshots

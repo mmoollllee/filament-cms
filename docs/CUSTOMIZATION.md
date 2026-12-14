@@ -871,7 +871,24 @@ every site via `composer update`:
   into a section they never asked for. It corrects the MEASURED residual (how far
   the active section actually moved), not the summed height changes — so where
   the browser's own scroll anchoring already did the work, or `handleResizeFrame()`
-  did, it is a no-op instead of a second correction.
+  did, it is a no-op instead of a second correction. The active section is the one
+  covering the reading line — the middle of the screen, moving on to the top and the
+  bottom edge through the first and last half screen of the page — so a section
+  taller than the screen stays active while it is read, however small its
+  neighbours (sections in the height of their content, small placeholders). The
+  section a navigation lands on (a deep link, back/forward, a menu link once its
+  smooth scroll got there) stays active until the page is scrolled on — by the
+  visitor or by a script, such as an app's own code or a browser test calling
+  `window.scrollTo()`. A tap or key press that scrolls nothing, the browser's scroll
+  anchoring and the drift correction do not count: they never pick another section,
+  nor move the reading position the drift correction holds. While a menu link's
+  smooth scroll is under way, the page names the section on screen, as on any scroll
+  (the viewport hooks see the same), and the scroll lands on its target even where
+  sections on the way load and grow: a section above the target changing height aims
+  the scroll anew, and the browser's scroll anchoring is off for the page while it
+  runs (in WebKit an anchoring adjustment as the scroll sets off ends it on the
+  spot). Should something else stop the scroll short of its target
+  (the visitor, a script), the page goes on naming the section on screen.
 - **`siteChildNavigation`** — breadcrumbs, local-section tracking + flyout state on
   standalone pages.
 - **`siteHeadroom`** — opt-in for an app's own sticky header: hides it on the way
