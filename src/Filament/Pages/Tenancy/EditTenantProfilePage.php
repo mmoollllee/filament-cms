@@ -62,6 +62,7 @@ class EditTenantProfilePage extends EditTenantProfile
             'logo_path',
             'secondary_logo_path',
             'mail_logo_path',
+            'favicon_path',
             'primary_color',
             'company_name',
             'legal_name',

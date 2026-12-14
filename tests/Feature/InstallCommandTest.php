@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Mmoollllee\Cms\Filament\Pages\Tenancy\EditTenantProfilePage;
+use Workbench\App\Models\User;
 
 use function Orchestra\Testbench\default_migration_path;
 
@@ -100,6 +102,27 @@ it('scaffolds config, models, providers and frontend routes', function () {
         expect(File::get(app()->getBootstrapProvidersPath()))
             ->toContain('App\Providers\CmsServiceProvider::class')
             ->toContain('App\Providers\Filament\PanelProvider::class');
+    });
+});
+
+it('scaffolds a tenant model that accepts every column the settings page saves', function () {
+    // A column missing from $fillable is dropped by update() without an error,
+    // so the settings page would show the field and discard its value. As a
+    // superadmin, the page saves the domain too.
+    $this->actingAs(User::factory()->superadmin()->create());
+    $page = app(EditTenantProfilePage::class);
+    $savedColumns = (new ReflectionMethod($page, 'tenantFields'))->invoke($page);
+
+    installCommandSandbox(function () use ($savedColumns) {
+        $this->artisan('cms:install')->assertSuccessful();
+
+        // Read rather than loaded: the testbench does not autoload App\.
+        preg_match('/\$fillable = \[(.*?)\];/s', File::get(app_path('Models/Tenant.php')), $fillable);
+        // A column only counts when it is not commented out.
+        preg_match_all("/'(\w+)'/", (string) preg_replace('~//.*$~m', '', $fillable[1]), $fillableColumns);
+
+        // HasSpamQuestions makes its own column fillable.
+        expect([...$fillableColumns[1], 'spam_questions'])->toContain(...$savedColumns);
     });
 });
 

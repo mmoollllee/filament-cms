@@ -74,6 +74,11 @@ repository above, then let the tenant model implement the site layer's full cont
 is now the engine's minimal one (membership only). filament-tenant-access types its tables
 on the owner contract SiteTenant brings along, so a model left on the old line fails there.
 
+**Upgrading from v0.26.1 or older:** the tenant settings page saves the favicon now. A
+tenant model scaffolded by `cms:install` up to v0.26.1 lacks `mail_logo_path` and
+`favicon_path` in `$fillable` — add both, or the page keeps discarding the e-mail logo and
+the favicon without an error.
+
 **Upgrading from v0.23 or older:** the stored `path` is the address now. Routing, links,
 the sitemap and breadcrumbs read the column instead of composing the path up the
 ancestors, so a row whose stored path drifted from the composed one (a blueprint that
