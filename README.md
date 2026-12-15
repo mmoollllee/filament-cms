@@ -190,6 +190,18 @@ npm install && npm run build  # your vite panel theme + frontend assets
 php artisan optimize:clear    # ⚠️ on every deploy — stale route/Filament caches 500
 ```
 
+Tailwind only sees what it is told to scan. Register the package views and blocks (the
+section block among them) in the frontend stylesheet; otherwise their classes reach the
+bundle only through `storage/framework/views`, which is empty on a fresh server, so the
+first build there comes out without them:
+
+```css
+/* resources/css/app.css */
+@source '../../vendor/mmoollllee/filament-cms/resources/views/**/*.blade.php';
+@source '../../vendor/mmoollllee/filament-cms-core/resources/views/**/*.blade.php';
+@source '../../vendor/mmoollllee/filament-cms-core/resources/blocks/**/*.blade.php';
+```
+
 ### Optional: GDPR consent
 
 The engine ships the *wiring* for a consent banner + content blocking — a
