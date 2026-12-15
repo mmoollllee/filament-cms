@@ -29,6 +29,11 @@
         <meta name="description" content="{{ $pageDescription }}">
     @endif
     <x-site.seo-head :content="$content ?? null" :breadcrumbs="$initialBreadcrumbs ?? []" />
+    {{-- Livewire injects these rules (wire:loading, wire:offline, …) only into a
+         response that rendered a component. On a onepager the first response often
+         renders none: a form arrives later with its section, and without the rules
+         its wire:loading text stays on screen. Emitting them here covers every page. --}}
+    @livewireStyles
     {{-- Test suites without a Vite build stub this via withoutVite() (package
          TestCase + app Pest.php, non-browser suites); Pest browser tests keep
          the real bundle and fail loudly when no manifest was built. --}}

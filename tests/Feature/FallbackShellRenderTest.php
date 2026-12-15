@@ -93,6 +93,29 @@ it('renders the onepager fallback shell with the section protocol and without ap
         ->not->toContain('headerBar.');
 });
 
+it('emits Livewire\'s styles from the site layout, so wire:loading in a lazily loaded section starts hidden', function () {
+    $tenant = fallbackShellTenant();
+    [$currentContent, $sectionsPayload] = fallbackShellSections($tenant);
+
+    $html = view('cms::frontend.onepager', [
+        'tenant' => $tenant,
+        'currentContent' => $currentContent,
+        'currentContentView' => 'cms::content.page',
+        'initialBreadcrumbs' => [],
+        'initialNavigationContext' => ['indicatorLabel' => 'Start'],
+        'contentEndpoint' => '/_content',
+        'sectionsPayload' => $sectionsPayload,
+        'sectionLinks' => [],
+        'socialLinks' => [],
+        'legalLinks' => [],
+    ])->render();
+
+    // Livewire injects these rules only into a response that rendered a component. The
+    // first onepager response often renders none: a contact form arrives with its section
+    // later, and without the rules its wire:loading text ("sending …") stays on screen.
+    expect($html)->toContain('[wire\:loading][wire\:loading]');
+});
+
 it('puts the notice banners above the homepage content of the fallback page template', function () {
     $tenant = fallbackShellTenant();
 
