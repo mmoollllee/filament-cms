@@ -570,6 +570,22 @@ it('starts the tab order at the header on a page opened at its first section', f
     expect(tabOnepager($page))->toBe('Intro');
 });
 
+it('follows the visitor down from a page opened at its first section', function (): void {
+    // Opened where its first section already sits, the opening jump scrolls nothing. It
+    // still holds that section as a jump does, or no scroll ended the hold: URL and active
+    // section stayed on the first section however far the visitor scrolled.
+    $page = visitOnepager('/onepager/intro', onepagerWithGallery());
+
+    onepagerAtRest($page);
+
+    wheelOnepager($page, 1500);
+
+    $state = onepagerAtRest($page);
+
+    expect($state['active'])->not->toBe('/onepager/intro')
+        ->and($state['url'])->toBe($state['active']);
+});
+
 it('keeps keyboard focus in a section that loads while focus sits on its placeholder', function (): void {
     // Tall sections ahead keep the team and contact placeholders out of reach of the
     // loading observer until the visitor gets there; contact takes its time to arrive.

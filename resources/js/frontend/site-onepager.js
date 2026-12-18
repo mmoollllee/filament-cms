@@ -662,9 +662,11 @@ export default (rootElement) => ({
         // Where the section already is where the scroll would put it — the first one of a
         // page opened at its top — nothing scrolls: Chromium moves the starting point of
         // sequential focus navigation to whatever scrollIntoView() scrolled to, and the
-        // visitor's first Tab skipped the header, its skip link and its menu.
+        // visitor's first Tab skipped the header, its skip link and its menu. The
+        // navigation still lands there and holds the section like any other.
         const landed = Math.abs(remainingScroll(sectionLandingDelta(section))) <= 1;
-        const scrolls = (forceScroll || path !== this.activePath) && !landed;
+        const navigates = forceScroll || path !== this.activePath;
+        const scrolls = navigates && !landed;
         const scroll = (scrollBehavior) => section.scrollIntoView({
             behavior: scrollBehavior,
             block: 'start',
@@ -685,8 +687,11 @@ export default (rootElement) => ({
         } else {
             this.activePath = path;
 
-            // Already there (the visitor scrolled into it while it loaded): nothing to hold.
-            if (scrolls) {
+            // Already the active one (the visitor scrolled into it while it loaded): nothing
+            // to hold. A section the page opened on is held even where nothing scrolled:
+            // without a held element, no scroll of the visitor ends the hold, and the page
+            // kept naming the first section however far it was scrolled.
+            if (navigates) {
                 this.holdLanded(section);
             }
 
