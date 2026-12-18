@@ -13,11 +13,17 @@
  * link to a section taller than the screen, the small placeholder above it won, and the
  * drift correction then held that section in place while the one the link named was
  * pushed out of view.
+ *
+ * And where keyboard focus goes while the runtime scrolls and loads: Chromium starts the
+ * tab order at whatever a script scrolled into view, and a placeholder that gives way to
+ * its section takes the focus on it along.
  */
 
 use Mmoollllee\Cms\Tests\Fixtures\Onepager\OnepagerFixture;
 use Pest\Browser\Api\AwaitableWebpage;
+use Pest\Browser\Enums\BrowserType;
 use Pest\Browser\Playwright\Client;
+use Pest\Browser\Playwright\Playwright;
 
 /**
  * Sections in the height of their content, one of them several screens tall on a phone.
@@ -524,4 +530,65 @@ it('makes a first and a last section shorter than half a screen active at the ve
 
     expect($state['sections']['/onepager/legal']['bottom'])->toBe(2 * $state['middle'] - OnepagerFixture::FOOTER_HEIGHT)
         ->and($state['active'])->toBe('/onepager/legal');
+});
+
+/** The visitor presses Tab once; what holds focus afterwards. */
+function tabOnepager(AwaitableWebpage $page): string
+{
+    // Safari leaves links out of the tab order unless the visitor holds Option or turned
+    // "Press Tab to highlight each item" on; WebKit does the same here.
+    $modifier = Playwright::defaultBrowserType() === BrowserType::SAFARI ? 'Alt' : null;
+
+    if ($modifier !== null) {
+        $page->page()->keyDown($modifier);
+    }
+
+    $page->page()->keyDown('Tab');
+    $page->page()->keyUp('Tab');
+
+    if ($modifier !== null) {
+        $page->page()->keyUp($modifier);
+    }
+
+    return $page->script(<<<'JS'
+        (() => {
+            const element = document.activeElement;
+
+            return element === document.body ? '(body)' : element.closest('.onepager-section')?.dataset.path ?? element.textContent.trim();
+        })()
+    JS);
+}
+
+it('starts the tab order at the header on a page opened at its first section', function (): void {
+    // Chromium moves the starting point of sequential focus navigation to whatever
+    // scrollIntoView() scrolled to. The opening jump scrolled to the first section even
+    // where it already was, and the first Tab skipped the header and its menu.
+    $page = visitOnepager('/onepager/intro', onepagerWithGallery());
+
+    onepagerAtRest($page);
+
+    expect(tabOnepager($page))->toBe('Intro');
+});
+
+it('keeps keyboard focus in a section that loads while focus sits on its placeholder', function (): void {
+    // Tall sections ahead keep the team and contact placeholders out of reach of the
+    // loading observer until the visitor gets there; contact takes its time to arrive.
+    $page = visitOnepager('/onepager/intro', [
+        '/onepager/intro' => 1500,
+        '/onepager/services' => 1500,
+        '/onepager/team' => 600,
+        '/onepager/contact' => 600,
+    ], delays: ['/onepager/team' => 600, '/onepager/contact' => 5000]);
+
+    onepagerAtRest($page);
+
+    // Focus on the placeholder's link, as a visitor tabbing down the page reaches it
+    // before the section has arrived.
+    $page->script("document.querySelector('[data-path=\"/onepager/team\"] a').focus()");
+
+    waitForOnepager($page, "document.querySelector('[data-path=\"/onepager/team\"]').dataset.loaded === 'true'");
+
+    expect($page->script('document.activeElement.closest(".onepager-section")?.dataset.path ?? "(body)"'))->toBe('/onepager/team')
+        // On from the section, not from the top of the page: to the next placeholder.
+        ->and(tabOnepager($page))->toBe('/onepager/contact');
 });

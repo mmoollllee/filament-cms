@@ -588,7 +588,15 @@ export default (rootElement) => ({
                 throw new Error(`Failed to load section ${path}`);
             }
 
-            section.innerHTML = await response.text();
+            const html = await response.text();
+
+            // A visitor tabbing down the page reaches the placeholder's link before the
+            // section has arrived. Replacing the link drops that focus to <body>: the focus
+            // ring vanishes, and the next Tab starts over wherever the browser keeps its
+            // starting point. The section takes the focus over instead (below).
+            const heldFocus = section.contains(document.activeElement);
+
+            section.innerHTML = html;
 
             // Initialize Alpine (and Livewire components) inside the freshly injected HTML.
             if (window.Alpine) {
@@ -608,6 +616,13 @@ export default (rootElement) => ({
             }
 
             section.dataset.loaded = 'true';
+
+            if (heldFocus && !section.contains(document.activeElement)) {
+                // Focusable for this once, so the next Tab goes on into the section.
+                section.tabIndex = -1;
+                section.addEventListener('blur', () => section.removeAttribute('tabindex'), { once: true });
+                section.focus({ preventScroll: true });
+            }
 
             // Extension hook for freshly injected section HTML (e.g. re-binding
             // third-party link handlers that only scan on page load).
@@ -644,7 +659,12 @@ export default (rootElement) => ({
             return false;
         }
 
-        const scrolls = forceScroll || path !== this.activePath;
+        // Where the section already is where the scroll would put it — the first one of a
+        // page opened at its top — nothing scrolls: Chromium moves the starting point of
+        // sequential focus navigation to whatever scrollIntoView() scrolled to, and the
+        // visitor's first Tab skipped the header, its skip link and its menu.
+        const landed = Math.abs(remainingScroll(sectionLandingDelta(section))) <= 1;
+        const scrolls = (forceScroll || path !== this.activePath) && !landed;
         const scroll = (scrollBehavior) => section.scrollIntoView({
             behavior: scrollBehavior,
             block: 'start',

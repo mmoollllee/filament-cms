@@ -889,6 +889,11 @@ every site via `composer update`:
   runs (in WebKit an anchoring adjustment as the scroll sets off ends it on the
   spot). Should something else stop the scroll short of its target
   (the visitor, a script), the page goes on naming the section on screen.
+  Keyboard focus keeps its place: the opening jump leaves a section that already
+  is where it would land alone (Chromium starts the tab order at whatever
+  `scrollIntoView()` scrolled to, and the first Tab skipped the header), and a
+  placeholder holding focus hands it to its section once that loads (focus fell
+  back to `<body>`).
 - **`siteChildNavigation`** — breadcrumbs, local-section tracking + flyout state on
   standalone pages.
 - **`siteHeadroom`** — opt-in for an app's own sticky header: hides it on the way
