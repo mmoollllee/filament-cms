@@ -4,10 +4,14 @@
      consuming app having to fork this view. Icons go through
      <x-site.menu-icon>, which renders nothing for a name no icon set knows —
      this package ships no icon set of its own. --}}
+{{-- Embedded in <x-cms::site.menu-panel> ($embedded), the panel opens, sizes and
+     closes it; in the floating header it does that itself. --}}
 <div
-    class="flyout h-screen transition-all"
-    x-show="menuOpen"
-    x-on:click.outside="closeMenu()"
+    @class(['flyout transition-all', 'h-screen' => ! ($embedded ?? false)])
+    @unless ($embedded ?? false)
+        x-show="menuOpen"
+        x-on:click.outside="closeMenu()"
+    @endunless
 >
     <div class="flyout-group m-4">
         <div class="flyout-heading sr-only">{{ __('cms::frontend.main_menu') }}</div>

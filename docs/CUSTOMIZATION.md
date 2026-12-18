@@ -854,6 +854,31 @@ php artisan vendor:publish --tag=cms-blocks          # block views
 Site-specific overrides win over both: `{site_key}/errors/404.blade.php`,
 `{site_key}.content.page`, ….
 
+**Menu panel.** `<x-cms::site.menu-panel>` is the menu a burger opens: a modal
+`<dialog>` at full height on the right, opened with `showModal()`, so the browser keeps
+focus in it, closes it on Esc, makes the page behind inert and hands focus back to the
+button. It follows `menuOpen` of the shell's Alpine scope — `siteOnepager`,
+`siteChildNavigation`, or any scope with `menuOpen` and `closeMenu()` — so the button
+calls `toggleMenu()`, and an onepager link closes the panel on its way to its section.
+Extend it instead of copying it:
+
+```blade
+<button type="button" aria-controls="site-menu" x-bind:aria-expanded="menuOpen ? 'true' : 'false'" x-on:click="toggleMenu()">Menü</button>
+
+<x-cms::site.menu-panel :section-links="$sectionLinks" :legal-links="$legalLinks" class="acme-menu">
+    <x-slot:brand>…logo next to the close button…</x-slot:brand>
+    <nav>…entries of your own; left out, the flyout's…</nav>
+    <x-slot:footer>…phone, social…</x-slot:footer>
+</x-cms::site.menu-panel>
+```
+
+The attributes land on the `<dialog>`; style it through `.menu-panel`,
+`.menu-panel__header`, `__brand`, `__close`, `__body`, `__footer` and `::backdrop`, and
+set its width with `--menu-panel-width`. It stays clickable inside a floating header that
+lets clicks through (`pointer-events: none`). Without a default slot it renders the
+flyout's entries (`partials.header-flyout` with `$embedded = true`: the panel opens and
+sizes it, not the flyout itself).
+
 ### Frontend JS runtime
 
 The shells and the floating header bind against Alpine components the package ships as
