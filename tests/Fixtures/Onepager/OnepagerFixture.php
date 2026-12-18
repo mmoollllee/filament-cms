@@ -101,7 +101,7 @@ final class OnepagerFixture
      *
      * @return array<string, string>
      */
-    private static function importMap(): array
+    public static function importMap(): array
     {
         $modules = array_map(fn (string $file): string => basename($file, '.js'), glob(self::runtimePath('*.js')));
 

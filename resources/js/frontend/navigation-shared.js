@@ -167,6 +167,21 @@ export const scrollWindowTo = (target, behavior = 'smooth') => {
     });
 };
 
+/**
+ * Hands keyboard focus to `target` as following a link to it does: the next Tab goes on
+ * from there, not from the link — what a skip link is for. An element that takes no focus
+ * of its own takes it this once, until it loses it again. The page does not move for it:
+ * the caller scrolls.
+ */
+export const focusLinkTarget = (target) => {
+    if (!target.hasAttribute('tabindex') && target.tabIndex < 0) {
+        target.setAttribute('tabindex', '-1');
+        target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+    }
+
+    target.focus({ preventScroll: true });
+};
+
 export const activeLocalSectionForWindowScroll = (targets, offset = HEADER_OFFSET + 20) => {
     const threshold = offset;
     let activeTarget = null;

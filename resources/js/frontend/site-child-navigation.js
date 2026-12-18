@@ -2,6 +2,7 @@ import {
     activeLocalSectionForWindowScroll,
     anchorIdFromHash,
     debounce,
+    focusLinkTarget,
     HISTORY_SETTLE_MS,
     historyHashForLocalSection,
     indicatorLabel as resolveIndicatorLabel,
@@ -149,8 +150,11 @@ export default (rootElement, initialNavigationContext = {}, options = {}) => ({
             return;
         }
 
+        // The scroll is the script's, so is the focus: without it a skip link would move
+        // the page, and the next Tab would still start from the link.
         event.preventDefault();
         scrollWindowTo(target, 'smooth');
+        focusLinkTarget(target);
         window.history.pushState(null, '', url.hash);
         this.syncActiveLocalSectionFromHash(url.hash, false);
     },

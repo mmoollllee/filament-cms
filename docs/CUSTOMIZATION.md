@@ -920,7 +920,11 @@ every site via `composer update`:
   placeholder holding focus hands it to its section once that loads (focus fell
   back to `<body>`).
 - **`siteChildNavigation`** — breadcrumbs, local-section tracking + flyout state on
-  standalone pages.
+  standalone pages. It takes over links to an anchor on the same page (to scroll below
+  the header) and hands keyboard focus to the target as the browser's own jump would:
+  a skip link (`<a href="#inhalt">` to `<main id="inhalt" tabindex="-1">`) moves the
+  next Tab into the content. A target without a tabindex of its own is focusable for
+  that once.
 - **`siteHeadroom`** — opt-in for an app's own sticky header: hides it on the way
   down, brings it back on the first small scroll up, and keeps a keyboard-focused
   header in view without scrolling the page. It only tracks `headerHidden`; the

@@ -3,6 +3,7 @@
 namespace Mmoollllee\Cms\Tests;
 
 use Illuminate\Foundation\Application;
+use Mmoollllee\Cms\Tests\Fixtures\ChildNavigation\ChildNavigationFixture;
 use Mmoollllee\Cms\Tests\Fixtures\Onepager\OnepagerFixture;
 
 /**
@@ -25,6 +26,9 @@ abstract class BrowserTestCase extends TestCase
 
         // Booted callbacks run in the order they were registered: this one before the
         // one Testbench registers right after this method to load the workbench routes.
-        $app->booted(fn () => OnepagerFixture::routes($app['router']));
+        $app->booted(function () use ($app): void {
+            OnepagerFixture::routes($app['router']);
+            ChildNavigationFixture::routes($app['router']);
+        });
     }
 }
