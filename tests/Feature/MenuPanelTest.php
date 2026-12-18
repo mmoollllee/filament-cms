@@ -52,3 +52,21 @@ it('takes a brand, a menu and a footer of the app instead of its own', function 
         ->toContain('href="tel:+49123"')
         ->not->toContain('flyout-btn');
 });
+
+it('leaves the tenant logo alone where a brand of the app replaces it', function () {
+    // Resolving the logo reads the branding tenant from the database: a header with a
+    // brand of its own renders without it.
+    $tenant = new class extends Tenant
+    {
+        public function resolvedMainLogoUrl(): ?string
+        {
+            throw new LogicException('The menu panel resolved the tenant logo.');
+        }
+    };
+
+    $html = Blade::render('<x-cms::site.menu-panel :tenant="$tenant"><x-slot:brand><span>Praxis</span></x-slot:brand></x-cms::site.menu-panel>', [
+        'tenant' => $tenant,
+    ]);
+
+    expect($html)->toContain('<span>Praxis</span>');
+});

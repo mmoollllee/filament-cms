@@ -25,11 +25,6 @@
     'legalLinks' => [],
 ])
 
-@php
-    $tenant ??= app(\Mmoollllee\Cms\Support\Tenancy\CurrentTenant::class)->get();
-    $logoUrl = $tenant?->resolvedMainLogoUrl();
-@endphp
-
 <dialog
     id="{{ $id }}"
     aria-label="{{ $label ?? __('cms::frontend.main_menu') }}"
@@ -53,6 +48,13 @@
                 @if (isset($brand))
                     {{ $brand }}
                 @else
+                    @php
+                        // Only for the logo: resolving it reads the branding tenant, which a
+                        // brand of the app's own leaves out.
+                        $tenant ??= app(\Mmoollllee\Cms\Support\Tenancy\CurrentTenant::class)->get();
+                        $logoUrl = $tenant?->resolvedMainLogoUrl();
+                    @endphp
+
                     <a href="/" class="block">
                         @if (filled($logoUrl))
                             <img src="{{ $logoUrl }}" alt="{{ $tenant->displayName() }}" class="h-10 w-auto max-w-full object-contain object-left">
