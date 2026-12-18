@@ -24,6 +24,7 @@ use Illuminate\Validation\Rules\Unique;
 use Mmoollllee\Cms\Cms;
 use Mmoollllee\Cms\Concerns\Tenant\HasSpamQuestions;
 use Mmoollllee\Cms\Enums\SocialNetwork;
+use Mmoollllee\Cms\Enums\TenantVisibility;
 use Mmoollllee\Cms\Filament\Forms\MediaField;
 use Mmoollllee\Cms\Http\Middleware\ResolveTenantFromHost;
 use Mmoollllee\Cms\Policies\TenantPolicy;
@@ -57,6 +58,9 @@ class EditTenantProfilePage extends EditTenantProfile
             // the server-side guard — a crafted request cannot write a column
             // that never reaches the intersection.
             ...($this->canManageDomain() ? ['primary_domain'] : []),
+            // The same guard for the visibility: omitted for anyone who may not
+            // change it, so a crafted request cannot write the column.
+            ...($this->canManageVisibility() ? ['visibility'] : []),
             'brand_name',
             'brand_claim',
             'logo_path',
@@ -111,6 +115,24 @@ class EditTenantProfilePage extends EditTenantProfile
         $userClass = Cms::userModel();
 
         return $user instanceof $userClass && $user->isSuperadmin();
+    }
+
+    /**
+     * Who may open the site to the public, or close it again.
+     *
+     * Asks {@see TenantPolicy::changeVisibility()} — an admin of the site, or a
+     * superadmin — so an app can tighten or widen it by registering its own
+     * tenant policy, like the page's access itself.
+     */
+    protected function canManageVisibility(): bool
+    {
+        $user = Filament::auth()->user();
+        $userClass = Cms::userModel();
+        $tenantClass = Cms::tenantModel();
+
+        return $user instanceof $userClass
+            && $this->tenant instanceof $tenantClass
+            && $user->can('changeVisibility', $this->tenant);
     }
 
     /**
@@ -261,6 +283,20 @@ class EditTenantProfilePage extends EditTenantProfile
                                                 .'Nach dem Speichern wird auf die neue Domain umgeleitet. Liegt sie außerhalb der Session-Domain, ist dort eine erneute Anmeldung nötig. '
                                                 .'DNS und vHost müssen bereits auf diese Installation zeigen.'
                                             )),
+                                    ]),
+                                Section::make('Sichtbarkeit')
+                                    ->description('Wer diese Seite sehen darf.')
+                                    ->visible(fn (): bool => $this->canManageVisibility())
+                                    ->schema([
+                                        Select::make('visibility')
+                                            ->label('Sichtbarkeit')
+                                            ->required()
+                                            ->options(TenantVisibility::options())
+                                            ->helperText(
+                                                '„Nur Mitglieder“ ist für eine Seite, die noch fertiggestellt wird: Besucher bekommen einen 403, '
+                                                .'Mitglieder dieser Seite sehen sie nach der Anmeldung im Panel. '
+                                                .'„Archiviert“ nimmt die Seite aus dem Netz; für Besucher wirkt es wie „Nur Mitglieder“.'
+                                            ),
                                     ]),
                             ]),
                         Tab::make('Kontakt')

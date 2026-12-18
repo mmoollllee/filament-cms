@@ -53,8 +53,11 @@ themselves and work with either wiring — Laravel runs a middleware listed twic
 
 **Tenant visibility** — `TenantVisibility` (Public / Members / Archived) gates the whole
 frontend via `EnsureTenantIsVisible`; members-only tenants require a logged-in tenant user.
-A site can therefore be finished under a staging domain with the customer and go public by
-flipping one field.
+A site can therefore be finished with the customer — on its live domain, closed to guests —
+and go public by flipping one field: the "Sichtbarkeit" select on the tenant settings page
+(Marke tab), for admins of the site and superadmins. It asks `TenantPolicy::changeVisibility()`,
+so an app widens or narrows it with its own `Gate::policy()`; for anyone else the field is
+absent and the allow-list of the page drops a crafted value. A guest of a closed site gets a 403.
 
 **Moving a tenant to another domain** — the tenant settings page carries the
 `primary_domain` field, superadmins only: host resolution answers with the first tenant

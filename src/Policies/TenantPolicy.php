@@ -35,6 +35,18 @@ class TenantPolicy
     }
 
     /**
+     * Open the site to the public, close it to members only, or archive it — the
+     * "Sichtbarkeit" field of the tenant settings page. An admin of the site, like
+     * managing its users: it decides who may see the whole site, which an editor
+     * who maintains content has no need to change. Unlike the domain it reaches
+     * no other tenant, so it is not superadmin-only.
+     */
+    public function changeVisibility(User $user, Tenant $tenant): bool
+    {
+        return $this->isAdminOf($user, $tenant);
+    }
+
+    /**
      * Send, resend and withdraw invitations — the filament-tenant-access
      * access list asks this. Same rule as managing users ({@see UserPolicy}):
      * an admin of this site.
