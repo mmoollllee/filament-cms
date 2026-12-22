@@ -935,6 +935,11 @@ to reach the binary.
   "… (Kopie)" + a fresh collision-free path/slug, copy starts as a draft, redirects
   straight into editing the copy.
 - **Open** — every routable row links to its live URL in a new tab.
+- **Back and forward in Safari** — a panel page Safari restores from its back/forward
+  cache loads anew, as Chrome loads it. Safari keeps the pages there despite Livewire's
+  `Cache-Control: no-store` and, restoring one, empties every `autocomplete="off"` input
+  without a default value (the page title, a colour), while the form's state still holds
+  the values.
 - **Topbar "Öffnen"** — the button beside the global search targets the frontend page of
   the record currently open in the panel (its own URL, the parent page for non-routable
   types) and falls back to the site's homepage everywhere else. It resolves from the

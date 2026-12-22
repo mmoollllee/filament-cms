@@ -161,6 +161,18 @@ abstract class BasePanelProvider extends FilamentPanelProvider
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_START,
                 fn (): View => view('cms::filament.header-actions'),
+            )
+            // Livewire sends the panel's pages with Cache-Control: no-store, so the back
+            // button never brings back a page whose state the server has moved past.
+            // Safari keeps them in its back/forward cache all the same (to WebKit the
+            // header is about the HTTP cache only) and, restoring one, empties every
+            // autocomplete="off" input without a default value: the page title, a colour.
+            // A panel page Safari restores from that cache loads anew, as Chrome loads it.
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): HtmlString => new HtmlString(
+                    '<script>window.addEventListener(\'pageshow\', (event) => { if (event.persisted) window.location.reload(); });</script>',
+                ),
             );
 
         // Optional media library — one "Mediathek" per tenant. Only registered
