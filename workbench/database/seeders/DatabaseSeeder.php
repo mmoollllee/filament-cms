@@ -107,7 +107,6 @@ class DatabaseSeeder extends Seeder
             'primary_color' => '#d97706',
             'company_name' => 'filament-cms',
             'contact_email' => 'hi@filament-cms.test',
-            'footer_text' => 'filament-cms — the multi-tenant CMS engine for Filament.',
             'default_seo_title' => 'filament-cms – CMS toolkit for Filament',
             'default_seo_description' => 'filament-cms is a multi-tenant CMS engine for Filament: content types, block builder, layout presets, fragments and more.',
             'social_links' => [

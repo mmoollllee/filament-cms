@@ -37,7 +37,6 @@ return new class extends Migration
             'postal_code' => fn (Blueprint $table) => $table->string('postal_code')->nullable(),
             'city' => fn (Blueprint $table) => $table->string('city')->nullable(),
             'country' => fn (Blueprint $table) => $table->string('country')->nullable(),
-            'footer_text' => fn (Blueprint $table) => $table->text('footer_text')->nullable(),
             'social_links' => fn (Blueprint $table) => $table->json('social_links')->nullable(),
             'default_seo_title' => fn (Blueprint $table) => $table->string('default_seo_title')->nullable(),
             'default_seo_description' => fn (Blueprint $table) => $table->text('default_seo_description')->nullable(),

@@ -80,7 +80,6 @@ class EditTenantProfilePage extends EditTenantProfile
             'default_seo_title',
             'default_seo_description',
             'default_og_image_path',
-            'footer_text',
             'social_links',
             ...($this->usesSpamQuestions() ? ['spam_questions'] : []),
             ...(Umami::installed() ? ['umami_url', 'umami_website_id', 'umami_replay'] : []),
@@ -404,16 +403,6 @@ class EditTenantProfilePage extends EditTenantProfile
                                             ])
                                             ->helperText(fn (Get $get): HtmlString => $this->socialLinksHelperText($get('social_links')))
                                             ->columnSpanFull(),
-                                    ]),
-                                Section::make('Footer')
-                                    ->schema([
-                                        Textarea::make('footer_text')
-                                            ->rows(4)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('footer_text'))
-                                            ->helperText(fn (Get $get): HtmlString => $this->textFieldHelperText(
-                                                field: 'footer_text',
-                                                configuredValue: $get('footer_text'),
-                                            )),
                                     ]),
                             ]),
                         ...$this->analyticsTabs(),

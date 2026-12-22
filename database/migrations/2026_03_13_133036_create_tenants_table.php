@@ -36,7 +36,6 @@ return new class extends Migration
             $table->string('postal_code')->nullable();
             $table->string('city')->nullable();
             $table->string('country')->nullable();
-            $table->text('footer_text')->nullable();
             $table->json('social_links')->nullable();
             $table->string('default_seo_title')->nullable();
             $table->text('default_seo_description')->nullable();
