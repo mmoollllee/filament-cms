@@ -929,11 +929,12 @@ every site via `composer update`:
 - **`installSpamprotect()`** — opens the spam-protected contact links of rich text
   (`href="#"` + `data-spamprotect-token`, see `SpamprotectHtml`), wherever and whenever
   they arrive: it listens on the document, so a phone button in a section the onepager
-  loads later works too. `registerCmsFrontend()` calls it. Drop the app's import of
+  loads later works too. Importing the runtime calls it, ahead of Alpine: the links open
+  while Alpine's chunk is still loading. Drop the app's import of
   `vendor/yannkuesthardt/laravel-spamprotect/resources/js/spamprotect.js` — it binds the
   links present at DOMContentLoaded only; while it stays, the links it bound are left to
-  it. An app without `registerCmsFrontend()` imports `installSpamprotect` from
-  `resources/js/frontend/spamprotect.js` and calls it once.
+  it. An app without the runtime imports `installSpamprotect` from
+  `resources/js/frontend/spamprotect.js` and calls it once, not in `alpine:init`.
 - **`siteHeadroom`** — opt-in for an app's own sticky header: hides it on the way
   down, brings it back on the first small scroll up, and keeps a keyboard-focused
   header in view without scrolling the page. It only tracks `headerHidden`; the

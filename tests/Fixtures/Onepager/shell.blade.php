@@ -93,9 +93,11 @@
 
     <script type="module">
         import { registerCmsFrontend } from '/onepager-js/index.js';
-        // Alpine as apps start it, from Livewire's ES module: without a script config
-        // on the page, Livewire starts it on DOMContentLoaded.
-        import '/onepager-js/livewire.esm.js';
+        @if ($alpine)
+            // Alpine as apps start it, from Livewire's ES module: without a script config
+            // on the page, Livewire starts it on DOMContentLoaded.
+            import '/onepager-js/livewire.esm.js';
+        @endif
 
         document.addEventListener('alpine:init', () => registerCmsFrontend(window.Alpine));
     </script>

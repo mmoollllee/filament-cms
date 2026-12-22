@@ -62,8 +62,9 @@ function protectedLink(event) {
 }
 
 /**
- * Listen for protected links on the document. Idempotent: `registerCmsFrontend()`
- * calls it, an app without that runtime may call it itself.
+ * Listen for protected links on the document. Idempotent: the runtime (index.js) calls
+ * it on import, an app without that runtime calls it itself — at the top of its bundle,
+ * not in `alpine:init`: the links need no Alpine.
  */
 export function installSpamprotect() {
     if (installed || typeof document === 'undefined') {

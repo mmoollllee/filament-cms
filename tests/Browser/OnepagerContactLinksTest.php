@@ -68,6 +68,25 @@ it('opens the address of a link in a section loaded later on a click that comes 
         ->assertNoJavaScriptErrors();
 });
 
+it('opens the address of a link before Alpine has arrived', function () {
+    // Apps load Alpine in a chunk of its own, after the bundle with the runtime.
+    app()->instance(OnepagerFixture::class, new OnepagerFixture(
+        ['/onepager/contact' => 400],
+        html: ['/onepager/contact' => SpamprotectHtml::protectEmails('<p><a href="tel:+4970012345" class="btn">Anrufen</a></p>')],
+        alpine: false,
+    ));
+
+    $page = visit('/onepager/contact')->assertPathIs('/onepager/contact');
+
+    expect($page->script('window.Alpine === undefined'))->toBeTrue();
+
+    $page->script("document.querySelector('".CONTACT_LINK."').click()");
+
+    waitForContactLink($page, "document.querySelector('".CONTACT_LINK."').getAttribute('href') === 'tel:+4970012345'");
+
+    $page->assertNoJavaScriptErrors();
+});
+
 it('leaves a link to the laravel-spamprotect script that bound it', function (string $marker) {
     $page = visitOnepagerWithContactLink();
 

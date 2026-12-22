@@ -36,10 +36,11 @@
  * header opts in (see site-headroom.js). Apps with their own Alpine wiring can
  * import it from './site-headroom.js' alone.
  *
- * It also opens the spam-protected contact links of rich text, wherever and
- * whenever they arrive — sections the onepager loads later included (see
- * spamprotect.js). Apps drop their import of the laravel-spamprotect script;
- * one without this runtime calls `installSpamprotect()` itself.
+ * Importing it also opens the spam-protected contact links of rich text, ahead
+ * of Alpine and wherever and whenever they arrive — sections the onepager loads
+ * later included (see spamprotect.js). Apps drop their import of the
+ * laravel-spamprotect script; one without this runtime calls
+ * `installSpamprotect()` itself.
  */
 import siteOnepager from './site-onepager';
 import siteChildNavigation from './site-child-navigation';
@@ -51,6 +52,10 @@ export { default as siteChildNavigation } from './site-child-navigation';
 export { default as siteHeadroom } from './site-headroom';
 export { installSpamprotect } from './spamprotect';
 export * from './navigation-shared';
+
+// On import, not in registerCmsFrontend(): that one waits for Alpine, which apps load in a
+// chunk of its own, and until it has arrived a tap on a phone number would do nothing.
+installSpamprotect();
 
 /**
  * Merge an override fragment over a package component. Descriptor-based so
@@ -81,6 +86,4 @@ export function registerCmsFrontend(Alpine, overrides = {}) {
     ));
 
     Alpine.data('siteHeadroom', siteHeadroom);
-
-    installSpamprotect();
 }

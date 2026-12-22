@@ -74,6 +74,13 @@ repository above, then let the tenant model implement the site layer's full cont
 is now the engine's minimal one (membership only). filament-tenant-access types its tables
 on the owner contract SiteTenant brings along, so a model left on the old line fails there.
 
+**Upgrading from v0.26.7 or older:** the frontend runtime opens the spam-protected contact
+links itself, so an app that calls `registerCmsFrontend()` drops its import of
+laravel-spamprotect's script, or its own copy of it, and rebuilds its assets
+([frontend JS runtime](docs/CUSTOMIZATION.md#frontend-js-runtime)). Not before the update:
+v0.26.7 opens the links only once Alpine has loaded, older versions leave them to that
+script.
+
 **Upgrading from v0.26.6 or older:** the tenant settings page no longer offers a footer
 text, and its column goes. In the same step as the update, copy the
 `drop_footer_text_from_tenants_table` migration into the app and take `footer_text` out of
@@ -81,11 +88,6 @@ the tenant model's `$fillable` and out of the tenant factory, which otherwise in
 a column that is gone. The migration deletes the stored texts. The package never rendered
 them; an app that shows them in its own footer moves them into a
 [fragment](docs/FEATURES.md#fragments) first.
-
-The frontend runtime opens the spam-protected contact links itself now: an app that calls
-`registerCmsFrontend()` drops its import of laravel-spamprotect's script, or its own copy of
-it, and rebuilds its assets ([frontend JS runtime](docs/CUSTOMIZATION.md#frontend-js-runtime)).
-Not before the update — older versions leave the links to that script.
 
 **Upgrading from v0.26.1 or older:** the tenant settings page saves the favicon now. A
 tenant model scaffolded by `cms:install` up to v0.26.1 lacks `mail_logo_path` and

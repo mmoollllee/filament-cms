@@ -37,6 +37,7 @@ final class OnepagerFixture
      * @param  array<string, array<string, int>>  $anchors  path => [id => offset in px from the top of the section's content]: anchors the header links to
      * @param  array<string, int>  $delays  path => how many ms the section takes to arrive from the endpoint
      * @param  array<string, string>  $html  path => markup the section's content carries besides its heading
+     * @param  bool  $alpine  false: Alpine never arrives, as before an app's own chunk for it has loaded
      */
     public function __construct(
         public readonly array $sections,
@@ -45,6 +46,7 @@ final class OnepagerFixture
         public readonly array $anchors = [],
         public readonly array $delays = [],
         public readonly array $html = [],
+        public readonly bool $alpine = true,
     ) {}
 
     public static function routes(Router $router): void
@@ -69,6 +71,7 @@ final class OnepagerFixture
             ], array_keys($this->sections)),
             'screenTall' => $this->screenTall,
             'delays' => $this->delays,
+            'alpine' => $this->alpine,
             'importMap' => self::importMap(),
         ])->render();
     }
