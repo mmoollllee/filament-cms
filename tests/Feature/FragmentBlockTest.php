@@ -78,6 +78,25 @@ function renderFragmentBlock(Tenant $tenant, string $slug): string
     return Blade::render('<x-block::fragment :data="$data" :tenant="$tenant" />', ['data' => ['slug' => $slug], 'tenant' => $tenant]);
 }
 
+it('renders a fragment by slug for a template, inherited ones included', function () {
+    expect(FragmentBlock::renderSlug($this->marketing, 'cta'))->toContain('Reusable component (fragment).')
+        ->and(FragmentBlock::renderSlug($this->acme, 'cta'))->toContain('Reusable component (fragment).');
+});
+
+it('gives a template null for a fragment that is missing, empty or renders nothing', function () {
+    Fragment::create(['tenant_id' => $this->marketing->getKey(), 'title' => 'Leer', 'slug' => 'leer', 'blocks' => []]);
+    Fragment::create(['tenant_id' => $this->marketing->getKey(), 'title' => 'Aus', 'slug' => 'aus', 'blocks' => [
+        ['type' => 'text', 'data' => ['active' => false, 'content' => '<p>Ausgeblendet</p>']],
+    ]]);
+
+    expect(FragmentBlock::renderSlug($this->marketing, 'gibt-es-nicht'))->toBeNull()
+        ->and(FragmentBlock::renderSlug($this->marketing, 'leer'))->toBeNull()
+        ->and(FragmentBlock::renderSlug($this->marketing, 'aus'))->toBeNull()
+        ->and(FragmentBlock::renderSlug(null, 'cta'))->toBeNull()
+        // The block leaves out its wrapper alike.
+        ->and(trim(renderFragmentBlock($this->marketing, 'aus')))->toBe('');
+});
+
 it('renders a fragment that ends up embedding itself only once', function () {
     $embedding = fn (string $text, string $slug): array => [
         ['type' => 'text', 'data' => ['active' => true, 'content' => "<p>{$text}</p>"]],

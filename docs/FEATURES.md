@@ -475,6 +475,11 @@ in the row header, and simply don't render on the site.
 sections get `section` presets plus the header layout and a background-image upload,
 other blocks get `section-child` presets), the heading level (h1–h3/none) and an anchor
 id for #-links — ordered by use, the rarely set anchor and background image last.
+Once an app registers icons (`Cms::registerBlockIcons(['leaf' => 'Blatt'])`, names from its
+`icon` blade-icons set), every block but a section offers one there too — the icon of a
+card or a list entry, which then also stands for the block in its builder row. The text block draws it ahead of eyebrow and title as
+`<span class="block-icon" aria-hidden="true">` and marks itself `has-block-icon`; the app
+styles both (`BlockIcon::html()` for app blocks that want the same).
 
 **Option badges** — what the gear dialog holds shows in the block's row as small badges
 (layout presets, `Kopf:` header layout, background image, `#anchor`), so an option that
@@ -535,6 +540,18 @@ tenant's:
 @foreach (fragment_model('cta')?->blocks ?? [] as $block)
     <x-dynamic-component :component="'block::'.$block['type']" :data="$block['data']" />
 @endforeach
+```
+
+A template that shows a fragment in a fixed place (a note under the opening hours, a box
+in the menu) renders it with `FragmentBlock::renderSlug()` — the same cascade, and null
+while the fragment is missing, empty or renders nothing, so the heading that goes with it
+can stay out too:
+
+```blade
+@if ($parking = FragmentBlock::renderSlug($tenant, 'parking'))
+    <h3>Parken</h3>
+    {!! $parking !!}
+@endif
 ```
 
 Editors place fragments with the opt-in `FragmentBlock` (see [Block builder](#block-builder)).
