@@ -951,6 +951,47 @@ document.addEventListener('alpine:init', () => {
 });
 ```
 
+#### Livewire and Alpine
+
+Livewire brings an Alpine of its own, so a page that uses it must not load another. The
+bundle decides by `window.livewireScriptConfig`: set, it starts Livewire with the Alpine
+in it; not set, the smaller standalone Alpine.
+
+```js
+// resources/js/app.js
+if (window.livewireScriptConfig) {
+    import('./livewire-boot').then(({ startLivewire }) => startLivewire());
+} else {
+    import('alpinejs').then(({ default: Alpine }) => {
+        window.Alpine = Alpine;
+        Alpine.start();
+    });
+}
+```
+
+```js
+// resources/js/livewire-boot.js
+import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
+
+export function startLivewire() {
+    window.Alpine = Alpine;
+    window.Livewire = Livewire;
+    Livewire.start();
+}
+```
+
+`<x-site.layout>` sets the config on every page that rendered a Livewire component, so a
+view need not push `@livewireScriptConfig` for a form of its own or one in a block. The
+onepager shell sets it on every page: its forms arrive later, with their sections. An app
+with its own shell includes the partial before `</body>`:
+
+```blade
+@include('cms::partials.livewire-script-config')
+```
+
+With the config set, Livewire injects no script of its own: a bundle that does not start
+Livewire leaves the form dead.
+
 #### Extension hooks — where brand behavior plugs in
 
 Visual frontend behavior (scroll-hint pills, hero-logo fades, measured header

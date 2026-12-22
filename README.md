@@ -81,6 +81,12 @@ laravel-spamprotect's script, or its own copy of it, and rebuilds its assets
 v0.26.7 opens the links only once Alpine has loaded, older versions leave them to that
 script.
 
+A page with a Livewire component leaves Livewire to the app's bundle now, as the onepager
+always did, and loads one Alpine instead of two. The bundle has to start Livewire when
+`window.livewireScriptConfig` is set, and an app with its own shell includes
+`cms::partials.livewire-script-config`
+([Livewire and Alpine](docs/CUSTOMIZATION.md#livewire-and-alpine)).
+
 **Upgrading from v0.26.6 or older:** the tenant settings page no longer offers a footer
 text, and its column goes. In the same step as the update, copy the
 `drop_footer_text_from_tenants_table` migration into the app and take `footer_text` out of
@@ -196,6 +202,10 @@ on the tenant's domain.
       registerCmsFrontend(window.Alpine, { onepager: onepagerOverrides });
   });
   ```
+
+  The bundle starts Alpine as well, and on a page with a form Livewire along with it;
+  without that the form stays dead
+  ([Livewire and Alpine](docs/CUSTOMIZATION.md#livewire-and-alpine)).
 
 ### 5. Assets + deploy
 

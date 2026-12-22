@@ -75,5 +75,7 @@
         <x-dynamic-component :component="'consent-control-scripts'" :assets="false" />
     @endif
     @stack('scripts')
+    {{-- Last: by now every component of the page has rendered. --}}
+    @include('cms::partials.livewire-script-config')
 </body>
 </html>
