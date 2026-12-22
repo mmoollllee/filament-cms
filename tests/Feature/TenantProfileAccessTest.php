@@ -1,5 +1,8 @@
 <?php
 
+use Filament\Facades\Filament;
+use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Livewire\Livewire;
 use Mmoollllee\Cms\Enums\TenantUserRole;
 use Mmoollllee\Cms\Filament\Pages\Tenancy\EditTenantProfilePage;
@@ -10,7 +13,8 @@ use Workbench\App\Models\Tenant;
  * Who may open and save the tenant settings page. Both tenant roles qualify —
  * Editors run the site day to day (branding, contact data, SEO defaults), only
  * user management stays admin-only. The page delegates to TenantPolicy::update(),
- * and the same gate hides the tenant-menu entry, so these tests pin both.
+ * and the same gate hides the tenant-menu and sidebar entries, so these tests pin
+ * them all.
  */
 it('lets a tenant editor open the tenant settings page', function () {
     $tenant = actingAsMarketingPanelUser('editor-a@example.test');
@@ -64,3 +68,39 @@ it('still keeps user management away from editors', function () {
 
     expect(UserResource::canAccess())->toBeTrue();
 });
+
+it('lists the tenant settings in the sidebar as well, under "Global"', function () {
+    $tenant = actingAsMarketingPanelUser('editor-a@example.test');
+
+    $item = tenantSettingsNavigationItem();
+
+    expect($item)->not->toBeNull()
+        ->and($item->getUrl())->toBe(EditTenantProfilePage::getUrl(tenant: $tenant))
+        ->and($item->getGroup())->toBe('Global');
+});
+
+it('leaves the sidebar entry out for users who may not open the tenant settings', function () {
+    actingAsMarketingPanelUser('admin-b@example.test');
+
+    expect(tenantSettingsNavigationItem())->toBeNull();
+});
+
+it('keeps the sidebar groups in their order with the tenant settings entry', function (string $email) {
+    actingAsMarketingPanelUser($email);
+
+    $groups = collect(Filament::getCurrentPanel()->getNavigation())
+        ->map(fn (NavigationGroup $group): ?string => $group->getLabel())
+        ->filter()
+        ->values()
+        ->all();
+
+    expect($groups)->toBe(['Inhalt', 'Global', 'SEO']);
+})->with(['editor' => 'editor-a@example.test', 'admin' => 'admin-a@example.test']);
+
+/** The sidebar entry of the tenant settings, as the panel builds it for the signed-in user. */
+function tenantSettingsNavigationItem(): ?NavigationItem
+{
+    return collect(Filament::getCurrentPanel()->getNavigation())
+        ->flatMap(fn (NavigationGroup $group): iterable => $group->getItems())
+        ->first(fn (NavigationItem $item): bool => $item->getLabel() === 'Seiten-Einstellungen');
+}

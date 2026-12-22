@@ -11,6 +11,7 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider as FilamentPanelProvider;
 use Filament\Support\Colors\Color;
@@ -98,6 +99,7 @@ abstract class BasePanelProvider extends FilamentPanelProvider
                     ->icon(Heroicon::OutlinedCog6Tooth)
                     ->sort(-10),
             ])
+            ->navigationItems(array_filter([$this->tenantProfileNavigationItem()]))
             ->colors([
                 'primary' => Color::Amber,
             ])
@@ -300,6 +302,30 @@ abstract class BasePanelProvider extends FilamentPanelProvider
     protected function tenantProfilePage(): string
     {
         return EditTenantProfilePage::class;
+    }
+
+    /**
+     * The site settings in the sidebar as well as in the tenant menu: a site
+     * changes its contact data and notes there more often than anything else the
+     * tenant menu offers. Shown to whoever may open the page; null leaves it out.
+     *
+     * Sort 0 keeps the groups where they are. The panel's own items come before
+     * the resources' and those leave their sort open (-1): a lower sort would put
+     * "Global" above "Inhalt", a higher one than "SEO"'s (10) would move "Global"
+     * below it for an editor who sees no other entry there. Pinning the group
+     * order instead would push the groups an app registers itself behind these.
+     */
+    protected function tenantProfileNavigationItem(): ?NavigationItem
+    {
+        $page = $this->tenantProfilePage();
+
+        return NavigationItem::make($page::getLabel())
+            ->icon(Heroicon::OutlinedCog6Tooth)
+            ->group('Global')
+            ->sort(0)
+            ->url(fn (): ?string => Filament::getTenantProfileUrl())
+            ->isActiveWhen(fn (): bool => request()->routeIs($page::getRouteName()))
+            ->visible(fn (): bool => ($tenant = Filament::getTenant()) !== null && $page::canView($tenant));
     }
 
     /**

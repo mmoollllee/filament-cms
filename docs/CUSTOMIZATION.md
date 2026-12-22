@@ -593,6 +593,7 @@ Defaults the base already wires — override only to change:
 | `coreResources()` | Redirects, 404-Log, LayoutPresets, Users |
 | `panelPages()` | the package Dashboard |
 | `tenantProfilePage()` | package page (branding/contact/SEO + spam questions when the Tenant uses `HasSpamQuestions`) |
+| `tenantProfileNavigationItem()` | that page in the sidebar too, last in "Global" (sort 0, so the groups keep their order); `null` leaves it out |
 | `configureRichEditor()` | the standard editor stack (§7) |
 | `configurePanel(Panel)` | identity — your seam for `->path()`, `->viteTheme()`, discovery, plugins |
 

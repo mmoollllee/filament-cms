@@ -923,7 +923,8 @@ to reach the binary.
 
 - **Tenant switching** — Filament tenancy keyed by `primary_domain`, tenant menu with
   "Seiten-Einstellungen", per-tenant **branding in the panel itself** (brand name, logo,
-  primary color as Filament palette).
+  primary color as Filament palette). The settings sit in the sidebar as well, last in
+  "Global", for whoever may open them; the groups keep their order.
 - **Default resources** — catch-all "Seiten" (`Cms::contentResource()`), Fragments
   (when a fragment model is configured), Redirects, 404-Log, Layout-Presets (superadmin),
   Users, plus every site-extension resource. Override `panelResources()` only to add.
