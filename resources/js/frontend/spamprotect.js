@@ -43,7 +43,8 @@ function reveal(link) {
     if (!revealed.has(link)) {
         const encryptionKey = document.getElementById('spamprotect-key')?.dataset.spamprotectToken;
 
-        revealed.set(link, encryptionKey
+        // An empty key is one, too: the server encrypts with it while SPAMPROTECT_KEY is empty.
+        revealed.set(link, encryptionKey !== undefined
             ? decrypt(link.dataset.spamprotectToken, encryptionKey)
                 .then((address) => {
                     link.setAttribute('href', address);

@@ -87,6 +87,23 @@ it('opens the address of a link before Alpine has arrived', function () {
     $page->assertNoJavaScriptErrors();
 });
 
+it('opens the address of a link protected with an empty key', function () {
+    // SPAMPROTECT_KEY is empty in a new app until someone sets it, and the server encrypts
+    // with the empty key until then.
+    config(['spamprotect.key' => '']);
+
+    $page = visitOnepagerWithContactLink();
+
+    // @spamprotectKey writes the key into the compiled view, so a cached shell still has the
+    // one it was compiled with.
+    $page->script("document.getElementById('spamprotect-key').dataset.spamprotectToken = ''");
+    $page->script("document.querySelector('".CONTACT_LINK."').focus()");
+
+    waitForContactLink($page, "document.querySelector('".CONTACT_LINK."').getAttribute('href') === 'tel:+4970012345'");
+
+    $page->assertNoJavaScriptErrors();
+});
+
 it('leaves a link to the laravel-spamprotect script that bound it', function (string $marker) {
     $page = visitOnepagerWithContactLink();
 

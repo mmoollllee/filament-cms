@@ -74,17 +74,17 @@ repository above, then let the tenant model implement the site layer's full cont
 is now the engine's minimal one (membership only). filament-tenant-access types its tables
 on the owner contract SiteTenant brings along, so a model left on the old line fails there.
 
-**Upgrading from v0.26.7 or older:** the frontend runtime opens the spam-protected contact
+**Upgrading from v0.26.8 or older:** the frontend runtime opens the spam-protected contact
 links itself, so an app that calls `registerCmsFrontend()` drops its import of
 laravel-spamprotect's script, or its own copy of it, and rebuilds its assets
 ([frontend JS runtime](docs/CUSTOMIZATION.md#frontend-js-runtime)). Not before the update:
-v0.26.7 opens the links only once Alpine has loaded, older versions leave them to that
-script.
+v0.26.8 opens none while `SPAMPROTECT_KEY` is empty, v0.26.7 opens them only once Alpine
+has loaded, older versions leave them to that script.
 
-A page with a Livewire component leaves Livewire to the app's bundle now, as the onepager
-always did, and loads one Alpine instead of two. The bundle has to start Livewire when
-`window.livewireScriptConfig` is set, and an app with its own shell includes
-`cms::partials.livewire-script-config`
+**Upgrading from v0.26.7 or older:** a page with a Livewire component leaves Livewire to
+the app's bundle now, as the onepager always did, and loads one Alpine instead of two. The
+bundle has to start Livewire when `window.livewireScriptConfig` is set, and an app with its
+own shell includes `cms::partials.livewire-script-config`
 ([Livewire and Alpine](docs/CUSTOMIZATION.md#livewire-and-alpine)).
 
 **Upgrading from v0.26.6 or older:** the tenant settings page no longer offers a footer
