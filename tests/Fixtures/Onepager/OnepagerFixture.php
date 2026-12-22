@@ -36,6 +36,7 @@ final class OnepagerFixture
      * @param  bool  $preloaded  every section rendered with its content, none left to load
      * @param  array<string, array<string, int>>  $anchors  path => [id => offset in px from the top of the section's content]: anchors the header links to
      * @param  array<string, int>  $delays  path => how many ms the section takes to arrive from the endpoint
+     * @param  array<string, string>  $html  path => markup the section's content carries besides its heading
      */
     public function __construct(
         public readonly array $sections,
@@ -43,6 +44,7 @@ final class OnepagerFixture
         public readonly bool $preloaded = false,
         public readonly array $anchors = [],
         public readonly array $delays = [],
+        public readonly array $html = [],
     ) {}
 
     public static function routes(Router $router): void
@@ -83,9 +85,10 @@ final class OnepagerFixture
         );
 
         return sprintf(
-            '<div class="content" style="position: relative; height: %dpx"><h2>%s</h2>%s</div>',
+            '<div class="content" style="position: relative; height: %dpx"><h2>%s</h2>%s%s</div>',
             $this->sections[$path],
             e($this->label($path)),
+            $this->html[$path] ?? '',
             implode('', $anchors),
         );
     }

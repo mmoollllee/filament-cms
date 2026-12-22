@@ -19,6 +19,8 @@
             .onepager-section { min-height: 100vh; }
         @endif
     </style>
+    {{-- The key the spam-protected contact links decrypt with, as the package layout renders it. --}}
+    @spamprotectKey
     <script type="importmap">{!! json_encode(['imports' => $importMap], JSON_UNESCAPED_SLASHES) !!}</script>
     <script>
         // The browser plugin records `error` events only; a promise the runtime leaves

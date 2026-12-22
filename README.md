@@ -82,6 +82,11 @@ a column that is gone. The migration deletes the stored texts. The package never
 them; an app that shows them in its own footer moves them into a
 [fragment](docs/FEATURES.md#fragments) first.
 
+The frontend runtime opens the spam-protected contact links itself now: an app that calls
+`registerCmsFrontend()` drops its import of laravel-spamprotect's script, or its own copy of
+it, and rebuilds its assets ([frontend JS runtime](docs/CUSTOMIZATION.md#frontend-js-runtime)).
+Not before the update — older versions leave the links to that script.
+
 **Upgrading from v0.26.1 or older:** the tenant settings page saves the favicon now. A
 tenant model scaffolded by `cms:install` up to v0.26.1 lacks `mail_logo_path` and
 `favicon_path` in `$fillable` — add both, or the page keeps discarding the e-mail logo and

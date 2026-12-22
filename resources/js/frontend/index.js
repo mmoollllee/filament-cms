@@ -35,14 +35,21 @@
  * small scroll up) is registered as well; no package view binds it, an app
  * header opts in (see site-headroom.js). Apps with their own Alpine wiring can
  * import it from './site-headroom.js' alone.
+ *
+ * It also opens the spam-protected contact links of rich text, wherever and
+ * whenever they arrive — sections the onepager loads later included (see
+ * spamprotect.js). Apps drop their import of the laravel-spamprotect script;
+ * one without this runtime calls `installSpamprotect()` itself.
  */
 import siteOnepager from './site-onepager';
 import siteChildNavigation from './site-child-navigation';
 import siteHeadroom from './site-headroom';
+import { installSpamprotect } from './spamprotect';
 
 export { default as siteOnepager } from './site-onepager';
 export { default as siteChildNavigation } from './site-child-navigation';
 export { default as siteHeadroom } from './site-headroom';
+export { installSpamprotect } from './spamprotect';
 export * from './navigation-shared';
 
 /**
@@ -74,4 +81,6 @@ export function registerCmsFrontend(Alpine, overrides = {}) {
     ));
 
     Alpine.data('siteHeadroom', siteHeadroom);
+
+    installSpamprotect();
 }

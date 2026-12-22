@@ -1027,9 +1027,14 @@ show a logo in e-mail. Absolute URLs throughout (mail clients have no base URL).
 ## Spam protection
 
 - **Obfuscated contact links** everywhere rich text renders (`SpamprotectHtml` swaps the
-  address of a `mailto:`/`tel:` link for the encrypted token
-  `yannkuesthardt/laravel-spamprotect`'s script opens on click). The link keeps its
+  address of a `mailto:`/`tel:` link for an encrypted token). The link keeps its
   class, other attributes and content, so a phone button stays a button, icon included.
+  The frontend runtime opens them (`registerCmsFrontend()`, or `installSpamprotect()`
+  without it): listening on the document, it covers links in sections the onepager
+  loads later, which `yannkuesthardt/laravel-spamprotect`'s own script — it binds the
+  links present at DOMContentLoaded — never reaches. A link is decrypted when it is
+  pointed at, focused or touched and gets its real `href`, so the click follows it
+  natively; a click that comes first opens the address itself.
   Where the address would still show — as the link text, `0731 1234` on `tel:+497311234`
   included, or in an attribute such as a tooltip — it is written as numeric character
   references; `wire:navigate` is dropped, since it would turn the click into a jump to

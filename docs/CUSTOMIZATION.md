@@ -925,6 +925,14 @@ every site via `composer update`:
   a skip link (`<a href="#inhalt">` to `<main id="inhalt" tabindex="-1">`) moves the
   next Tab into the content. A target without a tabindex of its own is focusable for
   that once.
+- **`installSpamprotect()`** — opens the spam-protected contact links of rich text
+  (`href="#"` + `data-spamprotect-token`, see `SpamprotectHtml`), wherever and whenever
+  they arrive: it listens on the document, so a phone button in a section the onepager
+  loads later works too. `registerCmsFrontend()` calls it. Drop the app's import of
+  `vendor/yannkuesthardt/laravel-spamprotect/resources/js/spamprotect.js` — it binds the
+  links present at DOMContentLoaded only; while it stays, the links it bound are left to
+  it. An app without `registerCmsFrontend()` imports `installSpamprotect` from
+  `resources/js/frontend/spamprotect.js` and calls it once.
 - **`siteHeadroom`** — opt-in for an app's own sticky header: hides it on the way
   down, brings it back on the first small scroll up, and keeps a keyboard-focused
   header in view without scrolling the page. It only tracks `headerHidden`; the
