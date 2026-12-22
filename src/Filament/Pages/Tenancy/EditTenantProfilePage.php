@@ -40,7 +40,8 @@ use Mmoollllee\Filami\Filami;
  * and the DEFAULT_PRIMARY_COLOR constant (documented engine assumptions).
  *
  * Apps extend this and customize via the hook methods: {@see tenantFields()},
- * {@see contactExtraSections()} and {@see mutateExtraProfileData()}.
+ * {@see companyExtraFields()}, {@see contactExtraSections()} and
+ * {@see mutateExtraProfileData()}.
  */
 class EditTenantProfilePage extends EditTenantProfile
 {
@@ -165,31 +166,32 @@ class EditTenantProfilePage extends EditTenantProfile
     {
         return $schema
             ->components([
-                Tabs::make('Site Settings')
+                Tabs::make('Seiten-Einstellungen')
                     ->persistTabInQueryString('settings')
                     ->tabs([
                         Tab::make('Marke')
                             ->schema([
                                 Section::make('Markenauftritt')
-                                    ->description('Pflege Tenant-Name, Claim und zentrale Brand-Assets. Leere Felder erben die Werte des Main Tenants.')
+                                    ->description('Name, Slogan, Logos und Farbe der Website. Leere Felder übernehmen die Werte der Haupt-Website.')
                                     ->columns(2)
                                     ->schema([
                                         TextInput::make('name')
-                                            ->label('Tenant Name')
+                                            ->label('Name der Website')
+                                            ->helperText('Für das Panel, etwa in der Auswahl der Websites. Nach außen nur, solange es keinen Anzeigenamen gibt.')
                                             ->required()
                                             ->live(onBlur: true)
                                             ->maxLength(255),
                                         TextInput::make('brand_name')
-                                            ->label('Brand Name')
+                                            ->label('Anzeigename')
                                             ->placeholder(fn (): string => $this->resolvedTextPlaceholder('brand_name'))
                                             ->maxLength(255)
                                             ->helperText(fn (Get $get): HtmlString => $this->textFieldHelperText(
                                                 field: 'brand_name',
                                                 configuredValue: $get('brand_name'),
-                                                description: 'Optionaler öffentlicher Name, wenn der Tenant-Name intern anders lauten soll.',
+                                                description: 'So heißt die Website nach außen: in Seitentiteln, Footer, E-Mails und für Suchmaschinen.',
                                             )),
                                         TextInput::make('brand_claim')
-                                            ->label('Claim')
+                                            ->label('Slogan')
                                             ->maxLength(255)
                                             ->placeholder(fn (): string => $this->resolvedTextPlaceholder('brand_claim'))
                                             ->helperText(fn (Get $get): HtmlString => $this->textFieldHelperText(
@@ -203,10 +205,11 @@ class EditTenantProfilePage extends EditTenantProfile
                                             folderKey: MediaFolders::BRANDING,
                                             imageEditor: true,
                                         )
-                                            ->label('Main Logo')
+                                            ->label('Logo')
                                             ->helperText(fn (Get $get): HtmlString => $this->assetFieldHelperText(
                                                 field: 'logo_path',
                                                 configuredValue: $get('logo_path'),
+                                                defaultText: 'Im Kopf der Website, im Menü und im Panel.',
                                             )),
                                         MediaField::image(
                                             'secondary_logo_path',
@@ -214,10 +217,11 @@ class EditTenantProfilePage extends EditTenantProfile
                                             folderKey: MediaFolders::BRANDING,
                                             imageEditor: true,
                                         )
-                                            ->label('Secondary Logo')
+                                            ->label('Zweites Logo')
                                             ->helperText(fn (Get $get): HtmlString => $this->assetFieldHelperText(
                                                 field: 'secondary_logo_path',
                                                 configuredValue: $get('secondary_logo_path'),
+                                                defaultText: 'Für eine zweite Stelle, die die Website vorsieht, etwa den Footer.',
                                             )),
                                         MediaField::image(
                                             'mail_logo_path',
@@ -227,7 +231,7 @@ class EditTenantProfilePage extends EditTenantProfile
                                         )
                                             ->label('E-Mail-Logo')
                                             // Raster only: SVG doesn't render in Gmail/Outlook. Optional — when
-                                            // empty, e-mails use the inherited mail logo, else the Main Logo if
+                                            // empty, e-mails use the inherited mail logo, else the logo if
                                             // it is a raster image, otherwise the brand name is shown as text.
                                             ->acceptedFileTypes(MediaField::RASTER_IMAGE_TYPES)
                                             ->helperText(fn (Get $get): HtmlString => $this->assetFieldHelperText(
@@ -247,19 +251,28 @@ class EditTenantProfilePage extends EditTenantProfile
                                                 defaultText: 'Quadratisch, mind. 96×96 px. SVG, PNG oder ICO.',
                                             )),
                                         ColorPicker::make('primary_color')
-                                            ->label('Primary Color')
+                                            ->label('Hauptfarbe')
                                             ->hex()
                                             ->placeholder(fn (): string => $this->resolvedPrimaryColorPlaceholder())
                                             ->helperText(fn (Get $get): HtmlString => $this->primaryColorHelperText(
                                                 configuredValue: $get('primary_color'),
+                                                defaultText: 'Für Buttons, Links und Akzente der Website und des Panels.',
                                             )),
                                     ]),
-                                Section::make('Domain')
-                                    ->description('Unter welcher Adresse diese Seite ausgeliefert wird.')
-                                    ->visible(fn (): bool => $this->canManageDomain())
+                                // One section for both, each field behind its own gate: a
+                                // tenant admin may change the visibility but not the domain.
+                                // The heading names only what the user gets to see.
+                                Section::make(fn (): string => match (true) {
+                                    ! $this->canManageVisibility() => 'Domain',
+                                    ! $this->canManageDomain() => 'Sichtbarkeit',
+                                    default => 'Domain & Sichtbarkeit',
+                                })
+                                    ->visible(fn (): bool => $this->canManageDomain() || $this->canManageVisibility())
+                                    ->columns(2)
                                     ->schema([
                                         TextInput::make('primary_domain')
                                             ->label('Domain')
+                                            ->visible(fn (): bool => $this->canManageDomain())
                                             ->rules(TenantDomain::rules())
                                             // Normalized on blur rather than only on save, so the
                                             // value the uniqueness rule checks is the value that
@@ -278,31 +291,18 @@ class EditTenantProfilePage extends EditTenantProfile
                                                 column: 'primary_domain',
                                                 modifyRuleUsing: fn (Unique $rule): Unique => $rule->ignore($this->tenant),
                                             )
-                                            ->helperText(new HtmlString(
-                                                'Nur der Host — ohne <code>https://</code> und ohne Pfad; eine eingefügte URL wird beim Verlassen des Felds gekürzt. '
-                                                .'Nach dem Speichern wird auf die neue Domain umgeleitet. Liegt sie außerhalb der Session-Domain, ist dort eine erneute Anmeldung nötig. '
-                                                .'DNS und vHost müssen bereits auf diese Installation zeigen.'
-                                            )),
-                                    ]),
-                                Section::make('Sichtbarkeit')
-                                    ->description('Wer diese Seite sehen darf.')
-                                    ->visible(fn (): bool => $this->canManageVisibility())
-                                    ->schema([
+                                            ->helperText('DNS und vHost müssen bereits auf diese Installation zeigen.'),
                                         Select::make('visibility')
                                             ->label('Sichtbarkeit')
+                                            ->visible(fn (): bool => $this->canManageVisibility())
                                             ->required()
-                                            ->options(TenantVisibility::options())
-                                            ->helperText(
-                                                '„Nur Mitglieder“ ist für eine Seite, die noch fertiggestellt wird: Besucher bekommen einen 403, '
-                                                .'Mitglieder dieser Seite sehen sie nach der Anmeldung im Panel. '
-                                                .'„Archiviert“ nimmt die Seite aus dem Netz; für Besucher wirkt es wie „Nur Mitglieder“.'
-                                            ),
+                                            ->options(TenantVisibility::options()),
                                     ]),
                             ]),
                         Tab::make('Kontakt')
                             ->schema([
                                 Section::make('Unternehmen')
-                                    ->description('Rechtlicher Firmenname und öffentlich sichtbare Kontaktdaten. Leere Felder erben die Werte des Main Tenants.')
+                                    ->description('Firmenname und öffentlich sichtbare Kontaktdaten. Leere Felder übernehmen die Werte der Haupt-Website.')
                                     ->columns(2)
                                     ->schema([
                                         TextInput::make('company_name')
@@ -310,10 +310,12 @@ class EditTenantProfilePage extends EditTenantProfile
                                             ->maxLength(255)
                                             ->placeholder(fn (): string => $this->resolvedTextPlaceholder('company_name', $this->currentTenant()?->displayName())),
                                         TextInput::make('legal_name')
+                                            ->label('Rechtlicher Name')
+                                            ->helperText('Mit Rechtsform, falls er vom Firmennamen abweicht.')
                                             ->maxLength(255)
                                             ->placeholder(fn (): string => $this->resolvedTextPlaceholder('legal_name')),
                                         TextInput::make('contact_email')
-                                            ->label('Email-Adresse')
+                                            ->label('E-Mail-Adresse')
                                             ->email()
                                             ->maxLength(255)
                                             ->placeholder(fn (): string => $this->resolvedTextPlaceholder('contact_email')),
@@ -321,9 +323,10 @@ class EditTenantProfilePage extends EditTenantProfile
                                             ->label('Telefonnummer')
                                             ->maxLength(255)
                                             ->placeholder(fn (): string => $this->resolvedTextPlaceholder('contact_phone')),
+                                        ...$this->companyExtraFields(),
                                     ]),
                                 Section::make('Adresse')
-                                    ->description('Leere Felder erben die Werte des Main Tenants.')
+                                    ->description('Leere Felder übernehmen die Werte der Haupt-Website.')
                                     ->columns(2)
                                     ->schema([
                                         TextInput::make('street')
@@ -347,13 +350,14 @@ class EditTenantProfilePage extends EditTenantProfile
                                 ...$this->spamQuestionsSections(),
                                 ...$this->contactExtraSections(),
                             ]),
-                        Tab::make('SEO & Social')
+                        Tab::make('SEO & Social Media')
                             ->schema([
-                                Section::make('SEO Defaults')
-                                    ->description('Fallback-Werte für Titel, Beschreibung und Social Sharing. Leere Felder erben die Werte des Main Tenants.')
+                                Section::make('Standardwerte für Suchmaschinen')
+                                    ->description('Titel, Beschreibung und Vorschaubild für Seiten ohne eigene Angaben, auch beim Teilen in sozialen Netzwerken. Leere Felder übernehmen die Werte der Haupt-Website.')
                                     ->columns(2)
                                     ->schema([
                                         TextInput::make('default_seo_title')
+                                            ->label('Seitentitel')
                                             ->maxLength(255)
                                             ->placeholder(fn (): string => $this->resolvedTextPlaceholder('default_seo_title', $this->currentTenant()?->resolvedDefaultSeoTitle())),
                                         MediaField::image(
@@ -363,12 +367,13 @@ class EditTenantProfilePage extends EditTenantProfile
                                             imagePreviewHeight: '100',
                                             imageEditor: true,
                                         )
-                                            ->label('Default OG Image')
+                                            ->label('Vorschaubild')
                                             ->helperText(fn (Get $get): HtmlString => $this->assetFieldHelperText(
                                                 field: 'default_og_image_path',
                                                 configuredValue: $get('default_og_image_path'),
                                             )),
                                         Textarea::make('default_seo_description')
+                                            ->label('Beschreibung')
                                             ->rows(4)
                                             ->placeholder(fn (): string => $this->resolvedTextPlaceholder('default_seo_description'))
                                             ->helperText(fn (Get $get): HtmlString => $this->textFieldHelperText(
@@ -377,12 +382,12 @@ class EditTenantProfilePage extends EditTenantProfile
                                             ))
                                             ->columnSpanFull(),
                                     ]),
-                                Section::make('Social Links')
-                                    ->description('Leere Felder erben die Social Links des Main Tenants.')
+                                Section::make('Social-Media-Links')
+                                    ->description('Ohne eigene Links übernimmt die Website die der Haupt-Website.')
                                     ->schema([
                                         Repeater::make('social_links')
-                                            ->label(' ')
-                                            ->addActionLabel('Social Link hinzufügen')
+                                            ->hiddenLabel()
+                                            ->addActionLabel('Link hinzufügen')
                                             ->defaultItems(0)
                                             ->reorderable(false)
                                             ->columns(2)
@@ -484,7 +489,7 @@ class EditTenantProfilePage extends EditTenantProfile
 
         return [
             Section::make('Spam-Schutz')
-                ->description('Sicherheitsfragen für die Formulare. Bei jedem Aufruf wird zufällig eine gewählt. Leer = Standardfragen; Sub-Tenants erben diese, sofern nicht überschrieben.')
+                ->description('Sicherheitsfragen für die Formulare. Bei jedem Aufruf wird zufällig eine gewählt. Leer = Standardfragen; weitere Websites übernehmen diese, solange sie keine eigenen haben.')
                 ->schema([
                     Repeater::make('spam_questions')
                         ->hiddenLabel()
@@ -499,13 +504,25 @@ class EditTenantProfilePage extends EditTenantProfile
                                 ->maxLength(255),
                             TextInput::make('answer')
                                 ->label('Antwort(en)')
-                                ->helperText('Mehrere akzeptierte Antworten mit Komma trennen, z. B. „7, sieben".')
+                                ->helperText('Mehrere akzeptierte Antworten mit Komma trennen, z. B. „7, sieben“.')
                                 ->required()
                                 ->maxLength(255),
                         ])
                         ->columnSpanFull(),
                 ]),
         ];
+    }
+
+    /**
+     * Extra fields appended to the "Unternehmen" section of the "Kontakt" tab, after
+     * the phone number: contact data of the site's own, such as an emergency number.
+     * Their columns go into {@see tenantFields()} as well.
+     *
+     * @return array<int, Component>
+     */
+    protected function companyExtraFields(): array
+    {
+        return [];
     }
 
     /**
@@ -685,7 +702,7 @@ class EditTenantProfilePage extends EditTenantProfile
             'showDefaultPreview' => blank($configuredValue),
             'previewType' => 'text',
             'previewText' => filled($previewText) ? $previewText : null,
-            'emptyMessage' => 'Aktuell sind keine Default-Social-Links hinterlegt.',
+            'emptyMessage' => 'Es sind keine Social-Media-Links zum Übernehmen hinterlegt.',
         ])->render());
     }
 

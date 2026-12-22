@@ -115,6 +115,24 @@ it('keeps the domain out of a tenant admin\'s reach', function () {
     expect($tenant->refresh()->primary_domain)->toBe($oldDomain);
 });
 
+it('shows the domain beside the visibility to a superadmin and hides it from a tenant admin', function () {
+    actingAsMarketingPanelAdmin();
+
+    Livewire::test(EditTenantProfilePage::class)
+        ->assertFormFieldIsVisible('primary_domain')
+        ->assertFormFieldIsVisible('visibility')
+        ->assertSee('Domain &amp; Sichtbarkeit', escape: false);
+
+    // The section stays for the visibility a tenant admin may change, so the
+    // domain field's own gate is all that keeps the domain out of sight.
+    switchToMarketingPanelUser('admin-a@example.test');
+
+    Livewire::test(EditTenantProfilePage::class)
+        ->assertFormFieldIsHidden('primary_domain')
+        ->assertFormFieldIsVisible('visibility')
+        ->assertDontSee('Domain &amp; Sichtbarkeit', escape: false);
+});
+
 it('reduces what editors paste to the bare host', function (string $input, ?string $expected) {
     expect(EditTenantProfilePage::normalizeDomain($input))->toBe($expected);
 })->with([

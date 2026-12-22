@@ -6,7 +6,7 @@ use Mmoollllee\Cms\Filament\Pages\Tenancy\RegisterTenantPage;
 use Workbench\App\Models\Tenant;
 
 /*
- * Creating a site ("Tenant anlegen", superadmins only). Its times follow the app
+ * Creating a site ("Website anlegen", superadmins only). Its times follow the app
  * (APP_TIMEZONE), so the form asks for no timezone of its own.
  */
 

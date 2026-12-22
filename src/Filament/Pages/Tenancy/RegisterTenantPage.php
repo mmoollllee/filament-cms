@@ -17,7 +17,7 @@ class RegisterTenantPage extends RegisterTenant
 {
     public static function getLabel(): string
     {
-        return 'Tenant anlegen';
+        return 'Website anlegen';
     }
 
     public function form(Schema $schema): Schema
@@ -25,7 +25,7 @@ class RegisterTenantPage extends RegisterTenant
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('Name')
+                    ->label('Name der Website')
                     ->required()
                     ->maxLength(255),
                 TextInput::make('site_key')
@@ -57,10 +57,10 @@ class RegisterTenantPage extends RegisterTenant
                     ->options(TenantVisibility::options())
                     ->default(TenantVisibility::Public->value),
                 TextInput::make('brand_name')
-                    ->label('Markenname')
+                    ->label('Anzeigename')
                     ->maxLength(255),
                 TextInput::make('brand_claim')
-                    ->label('Claim')
+                    ->label('Slogan')
                     ->maxLength(255),
                 // No timezone: every time is the app's (APP_TIMEZONE), so a
                 // per-site field would only pretend to steer something.

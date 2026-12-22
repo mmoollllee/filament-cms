@@ -17,7 +17,7 @@ it('renders the tenant profile page with the media library enabled', function ()
 
     Livewire::test(EditTenantProfilePage::class)
         ->assertSuccessful()
-        ->assertSee('Main Logo')
+        ->assertSee('Zweites Logo')
         ->assertSee('Favicon');
 });
 
@@ -27,6 +27,6 @@ it('renders the tenant profile page in classic upload mode', function () {
 
     Livewire::test(EditTenantProfilePage::class)
         ->assertSuccessful()
-        ->assertSee('Main Logo')
+        ->assertSee('Zweites Logo')
         ->assertSee('Favicon');
 });

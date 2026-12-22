@@ -68,9 +68,9 @@ it('shows the visibility to an admin of the site and hides it from an editor', f
 it('keeps the visibility out of an editor\'s reach', function () {
     $tenant = actingAsMarketingPanelUser('editor-a@example.test');
 
-    // Straight at the Livewire state, past the form: the section is hidden, so
-    // its field is not dehydrated, and the tenantFields() allow-list would drop it
-    // too. Either guard alone holds this test; the one above pins the first.
+    // Straight at the Livewire state, past the form: the field is hidden, so it
+    // is not dehydrated, and the tenantFields() allow-list would drop it too.
+    // Either guard alone holds this test; the one above pins the first.
     Livewire::test(EditTenantProfilePage::class)
         ->assertSuccessful()
         ->set('data.visibility', TenantVisibility::Archived->value)
