@@ -10,9 +10,11 @@
  * what "the other tab already saved" leaves behind in the database.
  */
 
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Mmoollllee\Cms\Enums\ContentVisibility;
 use Mmoollllee\Cms\Enums\RedirectOrigin;
+use Mmoollllee\Cms\Filament\Pages\Tenancy\EditTenantProfilePage;
 use Mmoollllee\Cms\Filament\Resources\Contents\Pages\EditContent;
 use Mmoollllee\Cms\Filament\Resources\Redirects\Pages\EditRedirect;
 use Mmoollllee\Cms\Models\Redirect;
@@ -165,4 +167,53 @@ it('never reaches the guard when the record itself is gone', function () {
     $tab->call('save')->assertStatus(404);
 
     expect(Content::withoutGlobalScopes()->whereKey($record->getKey())->exists())->toBeFalse();
+});
+
+it('refuses to save the site settings over ones another tab has changed', function () {
+    $tab = Livewire::test(EditTenantProfilePage::class);
+
+    Livewire::test(EditTenantProfilePage::class)
+        ->fillForm(['name' => 'Aus Tab A'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    // Tab B still holds the old name: a save writes every field of the form.
+    $tab->fillForm(['brand_claim' => 'Aus Tab B'])
+        ->call('save')
+        ->assertNotified('Nicht gespeichert');
+
+    expect($this->tenant->fresh())
+        ->name->toBe('Aus Tab A')
+        ->brand_claim->not->toBe('Aus Tab B');
+});
+
+it('keeps saving the site settings in the same tab, a new picture included', function () {
+    Storage::fake('public');
+    $favicon = makeLibraryImage($this->tenant, 'fixtures/favicon.png');
+
+    $tab = Livewire::test(EditTenantProfilePage::class)
+        ->fillForm(['name' => 'Erster Speicherlauf'])
+        ->call('save')
+        ->fillForm(['favicon_path' => (string) $favicon->getKey()])
+        ->call('save');
+
+    expect($this->tenant->fresh())
+        ->name->toBe('Erster Speicherlauf')
+        ->favicon_path->toBe((string) $favicon->getKey());
+
+    $tab->fillForm(['name' => 'Dritter Speicherlauf'])->call('save');
+
+    expect($this->tenant->fresh()->name)->toBe('Dritter Speicherlauf');
+});
+
+it('saves the site settings although a column they do not carry has changed', function () {
+    $tab = Livewire::test(EditTenantProfilePage::class);
+
+    Tenant::query()->whereKey($this->tenant->getKey())->update(['timezone' => 'Europe/Vienna']);
+
+    $tab->fillForm(['name' => 'Neuer Name'])->call('save');
+
+    expect($this->tenant->fresh())
+        ->name->toBe('Neuer Name')
+        ->timezone->toBe('Europe/Vienna');
 });

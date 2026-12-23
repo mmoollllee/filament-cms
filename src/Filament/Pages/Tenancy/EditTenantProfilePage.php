@@ -25,6 +25,7 @@ use Mmoollllee\Cms\Cms;
 use Mmoollllee\Cms\Concerns\Tenant\HasSpamQuestions;
 use Mmoollllee\Cms\Enums\SocialNetwork;
 use Mmoollllee\Cms\Enums\TenantVisibility;
+use Mmoollllee\Cms\Filament\Concerns\GuardsRecordWrites;
 use Mmoollllee\Cms\Filament\Forms\MediaField;
 use Mmoollllee\Cms\Http\Middleware\ResolveTenantFromHost;
 use Mmoollllee\Cms\Policies\TenantPolicy;
@@ -45,6 +46,8 @@ use Mmoollllee\Filami\Filami;
  */
 class EditTenantProfilePage extends EditTenantProfile
 {
+    use GuardsRecordWrites;
+
     /**
      * Tenant columns this page persists. Subclasses extend via {@see tenantFields()}.
      *
@@ -588,6 +591,41 @@ class EditTenantProfilePage extends EditTenantProfile
         }
 
         return $data;
+    }
+
+    /**
+     * Refused once the settings were saved elsewhere since this form loaded: a save
+     * writes every column of {@see tenantFields()}, so it would put the old values back.
+     */
+    public function save(): void
+    {
+        if (! $this->assertSafeToWrite()) {
+            return;
+        }
+
+        parent::save();
+
+        $this->stampRecordFingerprint();
+    }
+
+    /** {@see GuardsRecordWrites}: this page keeps its record in `$tenant`. */
+    protected function guardedRecord(): ?Model
+    {
+        return $this->currentTenant();
+    }
+
+    /**
+     * Only a column this page writes can be overwritten by it, so a change to any
+     * other one must not hold up the save.
+     *
+     * @return list<string>
+     */
+    protected function fingerprintIgnoredAttributes(): array
+    {
+        return array_values(array_diff(
+            array_keys($this->currentTenant()?->getAttributes() ?? []),
+            $this->tenantFields(),
+        ));
     }
 
     /**

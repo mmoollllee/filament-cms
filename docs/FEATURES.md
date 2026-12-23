@@ -397,7 +397,10 @@ timestamps and the tenancy/authorship columns are therefore excluded (override
 `fingerprintIgnoredAttributes()` for app-specific machine-written columns); the `draft`
 stash is deliberately **included**, since it is one shared slot per record. The guard
 needs no lock package and no trait on the model — pages carrying `ManagesDrafts` or
-`LocksRecords` have it automatically.
+`LocksRecords` have it automatically. The tenant settings page has it without a lock:
+two people can open the settings side by side, but whoever saves second is told to reload
+instead of putting the old values back. Its fingerprint covers the columns the page
+writes (`tenantFields()`), so a change elsewhere in the row does not hold up a save.
 
 ## Block builder
 
