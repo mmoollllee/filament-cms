@@ -7,13 +7,21 @@
  * the call left, whether or not something newer arrived since. A late answer so undid what
  * had happened meanwhile: a dialog vanished, or it stayed on screen and submitting it closed
  * it without saving or saying so; a deleted block was still there after saving; the next save
- * was refused, or wrote back the values from before the last one.
+ * was refused, or wrote back the values from before the last one. And while such a call is the
+ * oldest one under way, the page's other calls no longer wait for each other: a dialog opened
+ * right after a field was left closed again with the answer to that field.
  *
  * stale-answer-guard.js of filament-cms-core keeps the newer state. It works around Livewire
- * and can go once these tests pass without it.
+ * and can go, with the last test here, once the others pass without it.
  */
 
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
+use Livewire\Attributes\Reactive;
+use Livewire\Component;
+use Livewire\Livewire;
 use Mmoollllee\Cms\Cms;
 use Mmoollllee\Cms\Filament\Resources\Contents\CatchAllContentResource;
 use Pest\Browser\Api\AwaitableWebpage;
@@ -50,28 +58,35 @@ function visitPanelPage(string $url, string ...$lateCalls): AwaitableWebpage
     $page->page()->context()->addInitScript('const lateCalls = '.json_encode($lateCalls).";\n".<<<'JS'
         const arrivals = new Map(lateCalls.map((call) => [call, Promise.withResolvers()]));
         const late = [];
+        const waiting = [];
         const processed = [];
         const send = window.fetch;
 
         window.fetch = async (...request) => {
             const answer = await send(...request);
-            // The call itself: in the page's state, sent along, the quotes are escaped.
-            const call = lateCalls.find((name) => String(request[1]?.body).includes(`"${name}"`));
+            // The calls themselves: in the page's state, sent along, the quotes are escaped. More
+            // than one, where components of the page share the request.
+            const calls = lateCalls.filter((name) => String(request[1]?.body).includes(`"${name}"`));
 
-            if (call) {
-                late.push(call);
-                await arrivals.get(call).promise;
-            }
+            late.push(...calls);
+            await Promise.all(calls.map((call) => arrivals.get(call).promise));
 
             return answer;
         };
 
-        document.addEventListener('livewire:init', () => Livewire.interceptMessage(({ message, onFinish }) => {
-            onFinish(() => processed.push(JSON.stringify(message.calls)));
-        }));
+        document.addEventListener('livewire:init', () => {
+            Livewire.interceptMessage(({ message, onFinish }) => {
+                onFinish(() => processed.push(JSON.stringify(message.calls)));
+            });
+            Livewire.interceptAction(({ action }) => {
+                action.isDeferred() && waiting.push(action.name);
+            });
+        });
 
         window.answers = {
             isLate: (call) => late.includes(call),
+            // Not sent yet: Livewire holds it back until the call before it is answered.
+            isWaitedFor: (call) => waiting.includes(call),
             letIn: (call) => arrivals.get(call).resolve(),
             count: (call) => processed.filter((calls) => calls.includes(`"${call}"`)).length,
             // All of them: a page has several upload fields.
@@ -309,32 +324,41 @@ it('creates a folder in the media library, though the files of the upload dialog
     $page->assertNoJavaScriptErrors();
 });
 
-it('saves a dialog whose own answer the options of a select overtook', function (): void {
+it('saves a dialog whose own answer the options of a select overtook, and what was typed meanwhile', function (): void {
     $page = visitContentForm('blockOptions');
 
     $page->click(TEXT_BLOCK_GEAR);
     waitForPanelPage($page, "answers.isLate('blockOptions')");
-    // Something typed, so that the select's answer brings a newer state.
+    // What was typed goes along with the select's call only: the dialog's answer knows nothing of it.
     $page->type(SUBTITLE_FIELD, 'Handwerk')->click(PARENT_SELECT);
     waitForPanelPage($page, "answers.isIn('getOptionsForJs')");
 
     letAnswerIn($page, 'blockOptions');
     submitBlockDialog($page, 'kontakt');
 
-    expect(savedContentForm($page))->toHaveKey('text', 'kontakt');
+    expect(savedContentForm($page))->toBe(['text' => 'kontakt', 'subtitle' => 'Handwerk']);
 
     $page->assertNoJavaScriptErrors();
 });
 
-it('saves a dialog that a parallel call opened while nothing newer arrived', function (): void {
-    $page = visitContentForm();
+it('takes what was typed to the server once, though it went along with the call of a select', function (): void {
+    $received = [];
+    Livewire::listen('update', function (Component $component, string $path) use (&$received): void {
+        $received[] = $path;
+    });
+    // Out all along, and no reason to hold on to the state: the calls of the upload fields, in
+    // parallel as well, and one of the top bar, a component of its own.
+    Cms::disableMediaLibrary();
+    $page = visitContentForm('getUploadedFiles', '$refresh');
+    $page->script('Livewire.first().$refresh() && null');
+    waitForPanelPage($page, "answers.isLate('getUploadedFiles') && answers.isLate('\$refresh')");
 
-    // Filament's own parallel calls change nothing on the page, those of a project may (wire:click.async).
-    $page->script("Livewire.interceptAction(({ action }) => { action.metadata.async = action.name === 'mountAction' }) && null");
-    $page->click(TEXT_BLOCK_GEAR);
-    submitBlockDialog($page, 'kontakt');
+    // A page that saves each change by itself does so with the select's call: a picture in a text would be stored twice.
+    $page->type(SUBTITLE_FIELD, 'Handwerk')->click(PARENT_SELECT);
+    waitForPanelPage($page, "answers.isIn('getOptionsForJs')");
 
-    expect(savedContentForm($page))->toBe(['text' => 'kontakt']);
+    expect(savedContentForm($page))->toBe(['subtitle' => 'Handwerk'])
+        ->and($received)->toBe(['data.payload.hero.subtitle']);
 
     $page->assertNoJavaScriptErrors();
 });
@@ -349,6 +373,54 @@ it('shows the options of a select all the same, though something newer overtook 
     letAnswerIn($page, 'getOptionsForJs');
 
     waitForPanelPage($page, "[...document.querySelectorAll('[role=\"option\"]')].some((option) => option.checkVisibility())");
+
+    $page->assertNoJavaScriptErrors();
+});
+
+it('saves a dialog opened right after the title was left, though a select was waiting for its options', function (): void {
+    $page = visitContentForm('getOptionsForJs', '$commit');
+
+    $page->click(PARENT_SELECT);
+    waitForPanelPage($page, "answers.isLate('getOptionsForJs')");
+
+    // Leaving the title sends it. Between that and the click lies what a mouse takes to come up.
+    $page->type('[id="form.title"]', 'Handwerk')->script('document.activeElement.blur()');
+    waitForPanelPage($page, "answers.isLate('\$commit')");
+    $page->click(TEXT_BLOCK_GEAR);
+    waitForPanelPage($page, "answers.isWaitedFor('mountAction') || answers.isIn('mountAction')");
+    letAnswerIn($page, '$commit');
+    submitBlockDialog($page, 'kontakt');
+    savePanelPage($page, 'Änderungen anwenden');
+
+    expect(data_get(Content::firstWhere('title', 'Handwerk')->blocks, '0.data.blocks.0.data.anchor_id'))->toBe('kontakt');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+it('keeps what was typed on in a field whose call shared its request with that of a select', function (): void {
+    // On a page with a child bound to it, Livewire sends what leaves at one moment in one request.
+    Livewire::component('bound-child', new class extends Component
+    {
+        #[Reactive]
+        public int $number;
+
+        public function render(): string
+        {
+            return '<div></div>';
+        }
+    });
+    FilamentView::registerRenderHook(PanelsRenderHook::PAGE_END, fn (): string => Blade::render('<livewire:bound-child :number="1" />'));
+
+    $page = visitContentForm('getOptionsForJs');
+
+    // As a tap does it: the title is left, and right after it the select opens.
+    $page->type('[id="form.title"]', 'Handwerk')
+        ->script("document.activeElement.blur(); setTimeout(() => document.getElementById('form.parent_id').click())");
+    waitForPanelPage($page, "answers.isLate('getOptionsForJs')");
+    $page->type('[id="form.title"]', 'Handwerk seit 1987');
+    letAnswerIn($page, 'getOptionsForJs');
+
+    expect($page->value('[id="form.title"]'))->toBe('Handwerk seit 1987');
 
     $page->assertNoJavaScriptErrors();
 });

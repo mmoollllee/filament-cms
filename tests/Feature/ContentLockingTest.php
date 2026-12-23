@@ -139,16 +139,31 @@ it('claims a free record on opening without rendering the form again', function 
         ->and($record->fresh()->isLockedByCurrentUser())->toBeTrue();
 });
 
-it('renders the page when opening finds the record held by someone else', function () {
+it('leaves the form as it is on a heartbeat', function () {
     $record = lockFixture($this->tenant);
-    lockedByOther($record);
 
     $page = Livewire::test(EditContent::class, ['record' => $record->getKey()])
-        ->dispatch('resourceLockObserver::init')
-        ->assertSet('resourceLockOwner', 'Erik Editor');
+        ->dispatch('resourceLockObserver::renewLock');
 
-    expect(\Livewire\invade($page)->lastState->getEffects())->toHaveKey('html');
+    expect(\Livewire\invade($page)->lastState->getEffects())->not->toHaveKey('html');
 });
+
+it('shows what a click did that goes out together with one of the lock\'s own calls', function (string $event) {
+    $record = lockFixture($this->tenant);
+
+    // Livewire sends as one request what has waited for the answer to an earlier one.
+    $page = Livewire::test(EditContent::class, ['record' => $record->getKey()])
+        ->update([
+            ['method' => '__dispatch', 'params' => [$event, []]],
+            ['method' => '$refresh', 'params' => []],
+        ]);
+
+    expect(\Livewire\invade($page)->lastState->getEffects())->toHaveKey('html')
+        ->and($record->fresh()->isLockedByCurrentUser())->toBeTrue();
+})->with([
+    'opening' => 'resourceLockObserver::init',
+    'heartbeat' => 'resourceLockObserver::renewLock',
+]);
 
 it('picks the record up on the next heartbeat once the holder has left', function () {
     $record = lockFixture($this->tenant);
