@@ -2,7 +2,6 @@
 
 namespace Mmoollllee\Cms\Support;
 
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
 use Mmoollllee\Cms\CmsServiceProvider;
 use Mmoollllee\Cms\Support\Tenancy\CurrentTenant;
@@ -11,10 +10,11 @@ use Mmoollllee\Cms\Support\Tenancy\CurrentTenant;
  * Spam-protected contact-link shortcodes — [contact_email_link] / [contact_phone_link]
  * plus their RichEditor merge-tag values.
  *
- * Renders the encrypted <x-encrypt-email> / <x-encrypt-phone> components from
- * yannkuesthardt/laravel-spamprotect, fed from the current tenant's resolved contact
- * settings. Registered automatically by {@see CmsServiceProvider}; the encrypt components require the
- * spamprotect package (a dependency of this package) to be installed in the app.
+ * Links the current tenant's resolved contact settings and has {@see SpamprotectHtml}
+ * protect the link, as it does every mailto:/tel: link an editor sets. Not through
+ * laravel-spamprotect's <x-encrypt-email> / <x-encrypt-phone>: their view breaks the
+ * line around the address, and in a sentence that shows as a blank before the full
+ * stop. Registered automatically by {@see CmsServiceProvider}.
  */
 class ContactLinkShortcodes
 {
@@ -27,7 +27,7 @@ class ContactLinkShortcodes
     }
 
     /**
-     * @param  array<string, string>  $attrs
+     * @param  array<string, string>  $attrs  escaped, as {@see Shortcodes} hands them to a handler
      */
     protected static function encryptedContactLink(string $type, array $attrs = []): HtmlString
     {
@@ -38,12 +38,11 @@ class ContactLinkShortcodes
             return new HtmlString('');
         }
 
-        $component = $type === 'email' ? 'encrypt-email' : 'encrypt-phone';
-        $rendered = Blade::render(
-            "<x-{$component} :{$type}=\"\$value\" :class=\"\$class\" />",
-            ['value' => $value, 'class' => $attrs['class'] ?? ''],
-        );
+        $scheme = $type === 'email' ? 'mailto' : 'tel';
+        $class = filled($attrs['class'] ?? null) ? ' class="'.$attrs['class'].'"' : '';
 
-        return new HtmlString($rendered);
+        return new HtmlString(SpamprotectHtml::protectEmails(
+            '<a href="'.$scheme.':'.e($value).'"'.$class.'>'.e($value).'</a>',
+        ));
     }
 }

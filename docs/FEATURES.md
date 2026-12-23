@@ -674,7 +674,7 @@ spam-protects mailto/tel links. Use it in every view that outputs rich text.
 WordPress-style `[tokens]` in any rich text, resolved against the current tenant:
 `[company_name]`, `[contact_email]`, `[contact_phone]`, `[street]`, `[postal_code]`,
 `[city]`, `[contact_address]`, `[logo]` — plus spam-protected `[contact_email_link]` /
-`[contact_phone_link]` (rendered as obfuscated `<x-encrypt-email>`/`<x-encrypt-phone>`).
+`[contact_phone_link]` (the address as a link, obfuscated like any other contact link).
 Editors insert them via the RichEditor's **merge-tag picker** (labels:
 `Shortcodes::mergeTags()`, replaceable via `Shortcodes::useMergeTags()`).
 

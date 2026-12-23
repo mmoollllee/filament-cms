@@ -31,7 +31,7 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
-        <!-- The [contact_*_link] shortcodes render spam-protected components; the
+        <!-- The [contact_*_link] shortcodes render spam-protected links; the
              demo's Kontakt section exercises them (mirrors testbench.yaml). -->
         <env name="SPAMPROTECT_KEY" value="testbench-spamprotect-key"/>
     </php>
