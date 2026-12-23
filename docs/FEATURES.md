@@ -35,6 +35,13 @@ bound `scoped()`: shared within a request or queued job, flushed between them, s
 and the queue worker never carry one request's tenant into the next. Hits are cached
 forever (`tenant_domain:{host}`), misses never (a new domain works immediately).
 
+**With and without `www.`** — a site answers to both spellings of its domain. The one that
+is not its `primary_domain` redirects to the one that is (301, to the same page, in the
+panel as well), so search engines and cookies know a single address. DNS and the
+certificate have to cover both. Where the web server prefers a spelling itself (Plesk's
+"preferred domain"), it has to be the same one or none: the opposite sends visitors round
+in circles.
+
 `cms:install` scopes it to the frontend route group; the apps append it to the whole `web`
 group in `bootstrap/app.php` instead, so every web request knows its site:
 

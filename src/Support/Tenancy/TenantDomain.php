@@ -52,6 +52,12 @@ class TenantDomain
         return $host === '' ? null : $host;
     }
 
+    /** The same domain with `www.` in front, or without it: a tenant answers to both. */
+    public static function otherSpelling(string $host): string
+    {
+        return str_starts_with($host, 'www.') ? substr($host, 4) : 'www.'.$host;
+    }
+
     /**
      * Validation rules every writer of the column should apply. `unique` stays
      * with the caller — only it knows which record to ignore.
