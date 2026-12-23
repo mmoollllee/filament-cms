@@ -91,8 +91,14 @@
         }
     ],
     "scripts": {
-        "test": "@php vendor/bin/pest",
-        "test:webkit": "@php vendor/bin/pest --testsuite=Browser --browser safari",
+        "test": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php vendor/bin/pest"
+        ],
+        "test:webkit": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php vendor/bin/pest --testsuite=Browser --browser safari"
+        ],
         "build": "@php vendor/bin/testbench workbench:build --ansi",
         "serve": "DB_DATABASE=\"$(pwd)/workbench/database/database.sqlite\" php vendor/bin/testbench serve --ansi"
     },
