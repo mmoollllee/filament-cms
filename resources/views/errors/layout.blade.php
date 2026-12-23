@@ -64,7 +64,7 @@
             transition: opacity 0.2s;
         }
         .error-link:hover { opacity: 0.85; }
-        .error-logo { height: 3rem; width: auto; margin-bottom: 2rem; opacity: 0.6; }
+        .error-logo { height: 3rem; width: auto; max-width: 100%; object-fit: contain; margin-bottom: 2rem; opacity: 0.6; }
     </style>
 </head>
 <body>

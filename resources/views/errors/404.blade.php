@@ -49,7 +49,7 @@
             text-align: center;
             gap: 0.25rem;
         }
-        .error-logo { height: 3rem; width: auto; margin-bottom: 1.5rem; opacity: 0.75; }
+        .error-logo { height: 3rem; width: auto; max-width: 100%; object-fit: contain; margin-bottom: 1.5rem; opacity: 0.75; }
         .error-code {
             font-size: clamp(4.5rem, 12vw, 9rem);
             font-weight: 900;
