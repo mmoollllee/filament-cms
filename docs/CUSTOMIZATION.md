@@ -1161,6 +1161,17 @@ with "builderFormComponent is not defined". `resources/js/async-morph-guard.js`,
 script on every panel page, keeps Livewire from morphing an element whose component is
 still loading: async-alpine initialises it, and the next update morphs it as usual.
 
+Filament asks for some things in parallel to the page's other calls: the files of an
+upload field as it appears, the options of a select. The answer also carries the page's
+state from when the call left, and Livewire takes that over whether or not something newer
+arrived since. On a slow connection, that undid what had happened meanwhile, mostly without
+a word: a dialog closed without saving, a deleted block was still there after saving, the
+settings wrote back the values from before the last save. `resources/js/stale-answer-guard.js`,
+another plain script on every panel page, keeps the newer state; what the call asked for
+still arrives. A workaround while
+[livewire/livewire#10925](https://github.com/livewire/livewire/pull/10925) is open: it can
+go once `tests/Browser/PanelStaleAnswerTest.php` passes without it.
+
 ## 12. Media library (optional)
 
 With `ralphjsmit/laravel-filament-media-library` installed (commercial — install steps

@@ -17,6 +17,24 @@ use Mmoollllee\Cms\Tests\Fixtures\Onepager\OnepagerFixture;
  */
 abstract class BrowserTestCase extends TestCase
 {
+    private static bool $hasPublishedAssets = false;
+
+    /**
+     * The browser gets the panel's scripts and styles from the skeleton's public folder,
+     * which holds them as of the last `filament:assets`: one that an update brings along
+     * would be missing there. So the first browser test of a run publishes them.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (! self::$hasPublishedAssets) {
+            $this->artisan('filament:assets')->assertSuccessful();
+
+            self::$hasPublishedAssets = true;
+        }
+    }
+
     /**
      * @param  Application  $app
      */

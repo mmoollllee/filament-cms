@@ -362,6 +362,17 @@ it('keeps Livewire from morphing a builder whose Alpine component is still loadi
         ->toContain("el._x_async === 'await'");
 });
 
+it('keeps a late answer to a parallel call from undoing what happened meanwhile, on every panel page', function () {
+    $guard = collect(FilamentAsset::getScripts(['mmoollllee/filament-cms']))
+        ->first(fn (Js $script): bool => $script->getId() === 'filament-cms-stale-answer-guard');
+
+    // Not on request: an upload field asks as soon as the page shows. What it does there,
+    // tests/Browser/PanelStaleAnswerTest.php shows.
+    expect($guard)->not->toBeNull()
+        ->and($guard->isLoadedOnRequest())->toBeFalse()
+        ->and($guard->getPath())->toBeFile();
+});
+
 it('adds a preview block from the picker with lazy block forms on', function () {
     Cms::enableLazyBlockForms();
 
