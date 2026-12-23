@@ -186,16 +186,18 @@ the model) stays at its stored address until `php artisan cms:paths:check --fix`
 it — with a redirect, like an edit would.
 
 **Publishing** — `publish_from` / `publish_until` + `ContentStatus`
-(Draft/Scheduled/Published/Expired). Guests only ever see published, public content
-(`scopeVisibleTo`); superadmins and tenant members see everything (live preview of
-drafts on the real site). The content tables show the planned window under the status
-badge ("01.10.2026 10:00 – 15.10.2026 18:00", "ab 01.10.2026 10:00") wherever one is
-planned. The dashboard's to-do list flags expired records unless their blueprint
-declares the expiry as the plan (`$expiresByDesign`, e.g. site notices). Every time is
-the app's time zone (`app.timezone`, `APP_TIMEZONE` in the apps), stored as entered.
+(Draft/Scheduled/Published/Expired). The website shows published, public content only
+(`scopeVisibleTo`), to superadmins and tenant members as well; they see everything else
+while their [preview](#drafts--preview) is active. The content tables show the planned
+window under the status badge ("01.10.2026 10:00 – 15.10.2026 18:00", "ab 01.10.2026
+10:00") wherever one is planned. The dashboard's to-do list flags expired records unless
+their blueprint declares the expiry as the plan (`$expiresByDesign`, e.g. site notices).
+Every time is the app's time zone (`app.timezone`, `APP_TIMEZONE` in the apps), stored as
+entered.
 
-**Visibility** — `ContentVisibility` Public/Members per record: members-only pages 404
-for guests.
+**Visibility** — `ContentVisibility` per record. The form no longer offers `Members` ("Nur
+Eingeloggt"); a record that still carries it stays hidden from everyone outside the
+preview, logged-in members included.
 
 **Template resolution** — `TemplateResolver` picks the Blade view:
 `content.template` (per-record override) → blueprint `defaultTemplate()` →
