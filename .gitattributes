@@ -1,8 +1,8 @@
 # Keep dev-only scaffolding out of the Composer `--prefer-dist` archive so consuming
-# apps don't pull the workbench app, test suite, docs and build tooling into vendor/.
+# apps don't pull the workbench app, test suite and build tooling into vendor/. docs/ stays
+# in: the README links to it, and the guidelines for AI agents look APIs up there.
 /tests            export-ignore
 /workbench        export-ignore
-/docs             export-ignore
 /bin              export-ignore
 testbench.yaml    export-ignore
 phpunit.xml.dist  export-ignore

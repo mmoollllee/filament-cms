@@ -228,6 +228,23 @@ them) in the frontend stylesheet; otherwise their classes are missing from the b
 Take out Laravel's own line for `storage/framework/views`: that cache holds the panel's views
 too, so the stylesheet would depend on which pages had been opened before the build.
 
+### Optional: Guidelines for AI agents
+
+The package ships guidelines for [Laravel Boost](https://github.com/laravel/boost)
+([`resources/boost/guidelines`](resources/boost/guidelines)): how to model content, when a
+block of your own is worth it, which mistakes raise no error. They include those of
+filament-cms-core, which needs no selection of its own. Boost adds them to the agent's
+instructions (`CLAUDE.md`, `AGENTS.md`) once the package is selected:
+
+```bash
+php artisan boost:install   # new to Boost: select mmoollllee/filament-cms when it asks
+php artisan boost:update    # already set up: select it here
+```
+
+⚠️ Run the command yourself, once per app. As a Composer script, `boost:update` never asks,
+so a `composer update` alone does not add the guidelines. The selection is stored under
+`packages` in `boost.json`; every later `boost:update` keeps them current.
+
 ### Optional: GDPR consent
 
 The engine ships the *wiring* for a consent banner + content blocking — a
