@@ -74,6 +74,10 @@ repository above, then let the tenant model implement the site layer's full cont
 is now the engine's minimal one (membership only). filament-tenant-access types its tables
 on the owner contract SiteTenant brings along, so a model left on the old line fails there.
 
+**Upgrading from v0.26.11 or older:** a public page whose form has expired asks in German
+whether to load it anew once the app's `livewire-boot.js` imports `expired-page.js` of
+filament-cms-core ([Livewire and Alpine](docs/CUSTOMIZATION.md#livewire-and-alpine)).
+
 **Upgrading from v0.26.8 or older:** the frontend runtime opens the spam-protected contact
 links itself, so an app that calls `registerCmsFrontend()` drops its import of
 laravel-spamprotect's script, or its own copy of it, and rebuilds its assets

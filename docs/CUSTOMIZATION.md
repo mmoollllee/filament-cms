@@ -974,6 +974,8 @@ if (window.livewireScriptConfig) {
 ```js
 // resources/js/livewire-boot.js
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
+// Asks in German whether to load an expired page anew. After Livewire, which it hooks into.
+import '../../vendor/mmoollllee/filament-cms-core/resources/js/expired-page.js';
 
 export function startLivewire() {
     window.Alpine = Alpine;
@@ -981,6 +983,10 @@ export function startLivewire() {
     Livewire.start();
 }
 ```
+
+The second import is the script every panel page has as well
+([section 11](#11-vendored-filament-view-overrides)). Without it, a visitor whose form has
+expired is asked in English.
 
 `<x-site.layout>` sets the config on every page that rendered a Livewire component, so a
 view need not push `@livewireScriptConfig` for a form of its own or one in a block. The
@@ -1180,7 +1186,8 @@ A deploy can change what Livewire takes from a page, and a session ends at some 
 server then refuses the calls of a page still open (419), and Livewire asks in English
 whether to refresh it. `resources/js/expired-page.js`, the third plain script on every panel
 page, asks in German. The rest stays as Livewire does it: the page asks once, and whoever
-declines keeps it with everything typed there, while it stops polling.
+declines keeps it with everything typed there, while it stops polling. Public pages have it
+from the app's own bundle ([Livewire and Alpine](#livewire-and-alpine)).
 
 ## 12. Media library (optional)
 
