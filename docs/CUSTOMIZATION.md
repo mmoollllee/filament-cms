@@ -1491,3 +1491,29 @@ tenant exists).
 install reports zero references. A picker still cannot hydrate a raw path and would drop
 it on save, so an install arriving late with raw paths needs that command back: it was
 last present in v0.17.6.
+
+## 13. Tests against a core checkout
+
+A change here often belongs with one in
+[`mmoollllee/filament-cms-core`](https://github.com/mmoollllee/filament-cms-core), and until
+that one is released, the tests here fail with the installed core. So they run against a
+checkout of it, here next to this one, and in a copy, which leaves `vendor/` as Composer
+installed it:
+
+```bash
+copy=$(mktemp -d)
+rsync -a --exclude=.git --exclude=auth.json ./ "$copy"
+
+# From here on again for every new state of the core:
+core="$copy/vendor/mmoollllee/filament-cms-core"
+rm -rf "$core" && mkdir "$core"
+git -C ../filament-cms-core archive HEAD | tar -x -C "$core"
+find "$copy/vendor/orchestra/testbench-core/laravel/storage/framework/views" -name '*.php' -delete
+(cd "$copy" && vendor/bin/pest)
+```
+
+`git archive` packs what Composer would install, as of the last commit. For changes not
+committed yet, copy the checkout in its place:
+`rsync -a --exclude=.git --exclude=auth.json --exclude=/vendor ../filament-cms-core/ "$core"`.
+The compiled views have to go since the files come with their old dates, and Blade would go
+on using what it compiled from the core before.
