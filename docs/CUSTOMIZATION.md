@@ -1176,6 +1176,12 @@ lost if the page had another call under way meanwhile. A workaround while
 [livewire/livewire#10925](https://github.com/livewire/livewire/pull/10925) is open: it can
 go once `tests/Browser/PanelStaleAnswerTest.php` passes without it, all but the last test.
 
+A deploy can change what Livewire takes from a page, and a session ends at some point. The
+server then refuses the calls of a page still open (419), and Livewire asks in English
+whether to refresh it. `resources/js/expired-page.js`, the third plain script on every panel
+page, asks in German. The rest stays as Livewire does it: the page asks once, and whoever
+declines keeps it with everything typed there, while it stops polling.
+
 ## 12. Media library (optional)
 
 With `ralphjsmit/laravel-filament-media-library` installed (commercial — install steps
