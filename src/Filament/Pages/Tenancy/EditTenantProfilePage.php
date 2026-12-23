@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\Rules\Unique;
+use Livewire\Attributes\Locked;
 use Mmoollllee\Cms\Cms;
 use Mmoollllee\Cms\Concerns\Tenant\HasSpamQuestions;
 use Mmoollllee\Cms\Enums\SocialNetwork;
@@ -49,6 +50,10 @@ use Mmoollllee\Filami\Filami;
 class EditTenantProfilePage extends EditTenantProfile
 {
     use GuardsRecordWrites;
+
+    /** The stored Umami website id as this form last knew it ({@see followUmamiWebsiteId()}). */
+    #[Locked]
+    public ?string $knownUmamiWebsiteId = null;
 
     /**
      * Tenant columns this page persists. Subclasses extend via {@see tenantFields()}.
@@ -613,6 +618,40 @@ class EditTenantProfilePage extends EditTenantProfile
         $this->stampRecordFingerprint();
     }
 
+    public function hydrate(): void
+    {
+        parent::hydrate();
+
+        $this->followUmamiWebsiteId();
+    }
+
+    public function dehydrate(): void
+    {
+        $this->followUmamiWebsiteId();
+    }
+
+    /**
+     * Provisioning stores the website's id from a queued job, mostly while the form is open:
+     * a save that changes the name or the domain is what queues it. So the field takes over
+     * the stored id until somebody types another or empties it. Left as it was loaded, the
+     * next save would put the old id back.
+     */
+    protected function followUmamiWebsiteId(): void
+    {
+        if (! Umami::installed()) {
+            return;
+        }
+
+        $storedId = $this->currentTenant()?->getAttribute('umami_website_id');
+
+        // Compared as strings: the browser sends an emptied field as '', stored as null.
+        if ((string) ($this->data['umami_website_id'] ?? null) === (string) $this->knownUmamiWebsiteId) {
+            $this->data['umami_website_id'] = $storedId;
+        }
+
+        $this->knownUmamiWebsiteId = $storedId;
+    }
+
     /** {@see GuardsRecordWrites}: this page keeps its record in `$tenant`. */
     protected function guardedRecord(): ?Model
     {
@@ -621,7 +660,8 @@ class EditTenantProfilePage extends EditTenantProfile
 
     /**
      * Only a column this page writes can be overwritten by it, so a change to any
-     * other one must not hold up the save.
+     * other one must not hold up the save. Nor does a new Umami id: the form takes
+     * it over ({@see followUmamiWebsiteId()}).
      *
      * @return list<string>
      */
@@ -629,7 +669,7 @@ class EditTenantProfilePage extends EditTenantProfile
     {
         return array_values(array_diff(
             array_keys($this->currentTenant()?->getAttributes() ?? []),
-            $this->tenantFields(),
+            array_diff($this->tenantFields(), ['umami_website_id']),
         ));
     }
 

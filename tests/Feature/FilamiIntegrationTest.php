@@ -9,6 +9,7 @@
  * inert without UMAMI_* credentials.
  */
 
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -22,6 +23,7 @@ use Mmoollllee\Filami\Filament\Widgets\UmamiEventsWidget;
 use Mmoollllee\Filami\Filament\Widgets\UmamiStatsOverviewWidget;
 use Mmoollllee\Filami\Filament\Widgets\UmamiTopPagesWidget;
 use Mmoollllee\Filami\Filament\Widgets\UmamiVisitorsChartWidget;
+use Mmoollllee\Filami\Filami;
 use Mmoollllee\Filami\Jobs\ProvisionUmamiWebsite;
 use Mmoollllee\Filami\Jobs\SyncUmamiWebsite;
 use Workbench\App\Models\Tenant;
@@ -194,6 +196,49 @@ it('persists a manually entered server and website id', function () {
 
     expect($tenant->umami_url)->toBe('https://stats.example.test')
         ->and($tenant->umami_website_id)->toBe('hand-typed');
+});
+
+it('takes over the website id that provisioning stores while the settings are open', function (?string $id) {
+    $tenant = actingAsMarketingPanelAdmin();
+    Filami::storeWebsiteId($tenant, $id);
+
+    $page = Livewire::test(EditTenantProfilePage::class)
+        ->fillForm(['name' => 'Erster Speicherlauf'])
+        ->call('save');
+
+    // What the job leaves behind that this save has queued. The panel reads the site anew for each request.
+    Filami::storeWebsiteId($tenant->fresh(), 'umami-uuid-1');
+    Filament::setTenant($tenant->fresh());
+
+    $page->fillForm(['brand_claim' => 'Zweiter Speicherlauf'])
+        ->assertFormSet(['umami_website_id' => 'umami-uuid-1'])
+        ->call('save');
+
+    expect($tenant->fresh())
+        ->brand_claim->toBe('Zweiter Speicherlauf')
+        ->umami_website_id->toBe('umami-uuid-1');
+})->with([
+    'its first one' => null,
+    'one for a website Umami no longer knows' => 'umami-uuid-0',
+]);
+
+it('unlinks the website once its id is emptied in the settings, until provisioning stores another', function () {
+    $tenant = actingAsMarketingPanelAdmin();
+    Filami::storeWebsiteId($tenant, 'umami-uuid-0');
+
+    $page = Livewire::test(EditTenantProfilePage::class)
+        ->fillForm(['umami_website_id' => ''])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($tenant->fresh()->umami_website_id)->toBeNull();
+
+    Filami::storeWebsiteId($tenant->fresh(), 'umami-uuid-1');
+    Filament::setTenant($tenant->fresh());
+
+    $page->call('save');
+
+    expect($tenant->fresh()->umami_website_id)->toBe('umami-uuid-1');
 });
 
 it('persists the session recording toggle', function () {

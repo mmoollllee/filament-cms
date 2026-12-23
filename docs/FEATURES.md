@@ -402,7 +402,9 @@ needs no lock package and no trait on the model — pages carrying `ManagesDraft
 `LocksRecords` have it automatically. The tenant settings page has it without a lock:
 two people can open the settings side by side, but whoever saves second is told to reload
 instead of putting the old values back. Its fingerprint covers the columns the page
-writes (`tenantFields()`), so a change elsewhere in the row does not hold up a save.
+writes (`tenantFields()`), so a change elsewhere in the row does not hold up a save. The
+Umami website id is left out: a queued job stores it, often right after a save, and the open
+form takes it over unless somebody has typed another.
 
 ## Block builder
 
