@@ -16,19 +16,19 @@ use Mmoollllee\Cms\Filament\Support\UnsavedChanges;
 // On failure: Filament stopped exposing window.jsMd5 — update
 // UnsavedChanges::pristineJs() to the new global (and this test).
 it('pins the vendor jsMd5 global the draft buttons depend on', function () {
-    $supportBundle = file_get_contents(base_path('vendor/filament/support/resources/js/index.js'));
+    $supportBundle = file_get_contents(dirname(__DIR__, 2).'/vendor/filament/support/resources/js/index.js');
 
     expect($supportBundle)->toContain('window.jsMd5 = md5');
 });
 
 it('pins the vendor hash formula mirrored by the draft pristine tracking', function () {
-    $clientFormula = file_get_contents(base_path('vendor/filament/filament/resources/js/unsaved-changes-alert.js'));
+    $clientFormula = file_get_contents(dirname(__DIR__, 2).'/vendor/filament/filament/resources/js/unsaved-changes-alert.js');
 
     // Client side: identical stringify+replace input into jsMd5.
     expect($clientFormula)->toContain("window.jsMd5(JSON.stringify(\$wire.data).replace(/\\\\/g, ''))");
 
     // Server side: identical md5 recipe in HasUnsavedDataChangesAlert.
-    $vendorTrait = file_get_contents(base_path('vendor/filament/filament/src/Pages/Concerns/HasUnsavedDataChangesAlert.php'));
+    $vendorTrait = file_get_contents(dirname(__DIR__, 2).'/vendor/filament/filament/src/Pages/Concerns/HasUnsavedDataChangesAlert.php');
 
     expect($vendorTrait)->toContain("md5((string) str(json_encode(\$this->data, JSON_UNESCAPED_UNICODE))->replace('\\\\', ''))");
 
