@@ -19,6 +19,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\Rules\Unique;
 use Mmoollllee\Cms\Cms;
@@ -31,6 +32,7 @@ use Mmoollllee\Cms\Http\Middleware\ResolveTenantFromHost;
 use Mmoollllee\Cms\Policies\TenantPolicy;
 use Mmoollllee\Cms\Support\Analytics\Umami;
 use Mmoollllee\Cms\Support\Media\MediaFolders;
+use Mmoollllee\Cms\Support\Media\MediaUrlResolver;
 use Mmoollllee\Cms\Support\Tenancy\TenantDomain;
 use Mmoollllee\Filami\Filami;
 
@@ -185,6 +187,7 @@ class EditTenantProfilePage extends EditTenantProfile
                                             ->maxLength(255),
                                         TextInput::make('brand_name')
                                             ->label('Anzeigename')
+                                            ->live(onBlur: true)
                                             ->placeholder(fn (): string => $this->resolvedTextPlaceholder('brand_name'))
                                             ->maxLength(255)
                                             ->helperText(fn (Get $get): HtmlString => $this->textFieldHelperText(
@@ -194,6 +197,7 @@ class EditTenantProfilePage extends EditTenantProfile
                                             )),
                                         TextInput::make('brand_claim')
                                             ->label('Slogan')
+                                            ->live(onBlur: true)
                                             ->maxLength(255)
                                             ->placeholder(fn (): string => $this->resolvedTextPlaceholder('brand_claim'))
                                             ->helperText(fn (Get $get): HtmlString => $this->textFieldHelperText(
@@ -208,6 +212,7 @@ class EditTenantProfilePage extends EditTenantProfile
                                             imageEditor: true,
                                         )
                                             ->label('Logo')
+                                            ->live()
                                             ->helperText(fn (Get $get): HtmlString => $this->assetFieldHelperText(
                                                 field: 'logo_path',
                                                 configuredValue: $get('logo_path'),
@@ -310,7 +315,7 @@ class EditTenantProfilePage extends EditTenantProfile
                                         TextInput::make('company_name')
                                             ->label('Firmenname')
                                             ->maxLength(255)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('company_name', $this->currentTenant()?->displayName())),
+                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('company_name')),
                                         TextInput::make('legal_name')
                                             ->label('Rechtlicher Name')
                                             ->helperText('Mit Rechtsform, falls er vom Firmennamen abweicht.')
@@ -361,7 +366,7 @@ class EditTenantProfilePage extends EditTenantProfile
                                         TextInput::make('default_seo_title')
                                             ->label('Seitentitel')
                                             ->maxLength(255)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('default_seo_title', $this->currentTenant()?->resolvedDefaultSeoTitle())),
+                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('default_seo_title')),
                                         MediaField::image(
                                             'default_og_image_path',
                                             legacyDirectory: fn (): string => $this->tenantUploadDirectory('seo'),
@@ -682,7 +687,7 @@ class EditTenantProfilePage extends EditTenantProfile
     {
         $tenantClass = Cms::tenantModel();
 
-        return $this->currentTenant()?->resolvedPrimaryColor() ?? constant($tenantClass.'::DEFAULT_PRIMARY_COLOR');
+        return $this->tenantWithout('primary_color')?->resolvedPrimaryColor() ?? constant($tenantClass.'::DEFAULT_PRIMARY_COLOR');
     }
 
     protected function assetFieldHelperText(string $field, mixed $configuredValue, ?string $defaultText = null): HtmlString
@@ -720,7 +725,7 @@ class EditTenantProfilePage extends EditTenantProfile
 
     protected function socialLinksHelperText(mixed $configuredValue): HtmlString
     {
-        $previewText = collect($this->currentTenant()?->resolvedSocialLinksForDisplay() ?? [])
+        $previewText = collect($this->tenantWithout('social_links')?->resolvedSocialLinksForDisplay() ?? [])
             ->map(fn (array $link): string => "{$link['label']}: {$link['url']}")
             ->implode("\n");
 
@@ -749,6 +754,10 @@ class EditTenantProfilePage extends EditTenantProfile
             return null;
         }
 
+        if ($brandingTenant->is($this->currentTenant())) {
+            $brandingTenant = $this->tenantWithout($field);
+        }
+
         return match ($field) {
             'logo_path' => $brandingTenant->resolvedMainLogoUrl(),
             'secondary_logo_path' => $brandingTenant->resolvedSecondaryLogoUrl(),
@@ -766,6 +775,47 @@ class EditTenantProfilePage extends EditTenantProfile
         $tenantClass = Cms::tenantModel();
 
         return $this->tenant instanceof $tenantClass ? $this->tenant : null;
+    }
+
+    /**
+     * The tenant as the form stands, as if $field were empty: its resolved*() methods then
+     * answer with what the site uses without a value of its own. Every placeholder and
+     * preview of an inherited value reads from here, as the stored tenant would hand a
+     * field its own value back until the emptied field is saved. A copy, so the record
+     * stays as it is.
+     */
+    protected function tenantWithout(string $field): ?Model
+    {
+        $tenant = $this->currentTenant();
+
+        return $tenant === null
+            ? null
+            : (clone $tenant)->forceFill([...$this->unsavedFallbackValues(), $field => null]);
+    }
+
+    /**
+     * The form's values of the columns other fields fall back to: the names and the claim
+     * make up the company name and the SEO title, the logo stands in for the e-mail logo.
+     * These fields are live, so what falls back to them follows before the form is saved.
+     *
+     * @return array<string, mixed>
+     */
+    protected function unsavedFallbackValues(): array
+    {
+        $values = Arr::only($this->data ?? [], ['name', 'brand_name', 'brand_claim']);
+
+        // Required, so the site never goes without: an empty one is about to be typed.
+        if (blank($values['name'] ?? null)) {
+            unset($values['name']);
+        }
+
+        // From the field, not from the raw state: whatever the browser sent, the picker
+        // only finds files of this site.
+        if ($logo = $this->form->getComponentByStatePath('logo_path', withHidden: true)) {
+            $values['logo_path'] = MediaUrlResolver::normalize($logo->getState());
+        }
+
+        return $values;
     }
 
     protected function resolvedTextPlaceholder(string $field, ?string $fallback = null): string
@@ -795,7 +845,7 @@ class EditTenantProfilePage extends EditTenantProfile
 
     protected function resolvedTextValue(string $field, ?string $fallback = null): ?string
     {
-        $tenant = $this->currentTenant();
+        $tenant = $this->tenantWithout($field);
 
         if ($tenant === null) {
             return null;
