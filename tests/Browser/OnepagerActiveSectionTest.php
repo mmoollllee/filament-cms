@@ -72,12 +72,13 @@ function waitForOnepager(AwaitableWebpage $page, string $condition): void
 /**
  * What the onepager shows once nothing moves any more: its active section, the URL and
  * title that follow it, where each section is on the screen and which ones have loaded.
+ * And whether it takes a menu link's smooth scroll to be still under way.
  *
  * Each read waits for a frame. A busy machine may draw none for a while, and what runs with
  * one (the opening jump, loading the sections on screen) is still to come then: the page
  * stood still because it had not started, and was taken for one at rest.
  *
- * @return array{active: ?string, url: string, title: string, scrollY: int, middle: int, sections: array<string, array{top: int, bottom: int}>, loaded: list<string>}
+ * @return array{active: ?string, scrolling: bool, url: string, title: string, scrollY: int, middle: int, sections: array<string, array{top: int, bottom: int}>, loaded: list<string>}
  */
 function onepagerAtRest(AwaitableWebpage $page): array
 {
@@ -86,9 +87,11 @@ function onepagerAtRest(AwaitableWebpage $page): array
             await new Promise((resolve) => requestAnimationFrame(resolve));
 
             const sections = [...document.querySelectorAll('.onepager-section')];
+            const onepager = window.Alpine?.$data(document.getElementById('site-onepager'));
 
             return {
-                active: window.Alpine?.$data(document.getElementById('site-onepager'))?.activePath ?? null,
+                active: onepager?.activePath ?? null,
+                scrolling: onepager?.hold === 'scrolling',
                 url: location.pathname,
                 title: document.title,
                 scrollY: Math.round(window.scrollY),
@@ -104,6 +107,8 @@ function onepagerAtRest(AwaitableWebpage $page): array
     JS);
 
     // At rest: the same in five reads in a row, longer than the URL takes to follow (500ms).
+    // That time starts later where something cuts a smooth scroll short: the page stands
+    // still at once, but only 200ms on does the onepager take the scroll to be over.
     $state = $read();
     $unchanged = 0;
 
