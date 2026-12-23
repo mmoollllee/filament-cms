@@ -32,11 +32,11 @@
         @class(['flex flex-col items-end h-0', 'max-w-full' => $isOnepager])
         @unless ($isOnepager)
             x-data="siteChildNavigation($el, {{ \Illuminate\Support\Js::from($initialNavigationContext) }})"
-            x-on:keydown.escape.window="closeMenu()"
             x-on:scroll.window.passive="onScroll()"
             x-on:hashchange.window="handlePopstate()"
             x-on:popstate.window="handlePopstate()"
         @endunless
+        x-on:keydown.escape.window="closeMenu()"
     >
         {{-- Breadcrumbs + Indicator + Menu bar --}}
         <div class="relative flex items-start gap-0"
