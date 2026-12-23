@@ -7,11 +7,26 @@
  * DOMContentLoaded and nothing later, so a phone button in such a section did nothing.
  */
 
+use Illuminate\Support\Facades\File;
 use Mmoollllee\Cms\Support\SpamprotectHtml;
 use Mmoollllee\Cms\Tests\Fixtures\Onepager\OnepagerFixture;
 use Pest\Browser\Api\AwaitableWebpage;
 
 const CONTACT_LINK = 'a[data-spamprotect-token]';
+
+/**
+ * The directive @spamprotectKey writes the key into the compiled shell, and Blade leaves that
+ * as it is until the shell itself changes. So each test compiles the shell with its own key
+ * and takes the copy away again: the next test, or the next run, would open its links with
+ * the wrong key.
+ */
+function removeCompiledShell(): void
+{
+    File::delete(app('blade.compiler')->getCompiledPath(OnepagerFixture::SHELL));
+}
+
+beforeEach(fn () => removeCompiledShell());
+afterEach(fn () => removeCompiledShell());
 
 /** The onepager opened at its first section, the protected phone link in the second, still to load. */
 function visitOnepagerWithContactLink(): AwaitableWebpage
@@ -94,9 +109,8 @@ it('opens the address of a link protected with an empty key', function () {
 
     $page = visitOnepagerWithContactLink();
 
-    // @spamprotectKey writes the key into the compiled view, so a cached shell still has the
-    // one it was compiled with.
-    $page->script("document.getElementById('spamprotect-key').dataset.spamprotectToken = ''");
+    expect($page->script("document.getElementById('spamprotect-key').dataset.spamprotectToken"))->toBe('');
+
     $page->script("document.querySelector('".CONTACT_LINK."').focus()");
 
     waitForContactLink($page, "document.querySelector('".CONTACT_LINK."').getAttribute('href') === 'tel:+4970012345'");

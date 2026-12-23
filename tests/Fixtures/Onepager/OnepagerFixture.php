@@ -30,6 +30,8 @@ final class OnepagerFixture
 
     public const FOOTER_HEIGHT = 200;
 
+    public const SHELL = __DIR__.'/shell.blade.php';
+
     /**
      * @param  array<string, int>  $sections  path (under /onepager/) => height of the section's content in px
      * @param  bool  $screenTall  sections and placeholders at least one screen tall, 32px apart: the package shell
@@ -61,7 +63,7 @@ final class OnepagerFixture
     {
         abort_unless(array_key_exists($currentPath, $this->sections), 404);
 
-        return view()->file(__DIR__.'/shell.blade.php', [
+        return view()->file(self::SHELL, [
             'title' => $this->label($currentPath),
             'sections' => array_map(fn (string $path): array => [
                 'path' => $path,
