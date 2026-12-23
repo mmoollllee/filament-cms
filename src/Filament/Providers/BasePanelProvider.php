@@ -131,9 +131,13 @@ abstract class BasePanelProvider extends FilamentPanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
             ])
+            // Persistent, as Filament's own Authenticate is, which this class extends: Livewire
+            // repeats a middleware on its update requests only where that very class is
+            // registered for it. Otherwise canAccessPanel() is asked once, as a page loads,
+            // and an account locked since keeps working on the pages it has open.
             ->authMiddleware([
                 RedirectUnauthorizedPanelAccess::class,
-            ])
+            ], isPersistent: true)
             // ResolveTenantFromHost populates the CurrentTenant singleton that the
             // content policies, resource queries and canAccess() checks all read.
             // It must also run on Livewire's /livewire/update requests — otherwise

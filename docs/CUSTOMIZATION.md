@@ -199,7 +199,9 @@ What the tenant/user traits cover in detail:
   `tenantRole()`, and the host-aware Filament tenancy methods (`canAccessPanel()`,
   `getTenants()`, `getDefaultTenant()`). Keep `is_superadmin` OUT of `$fillable` —
   it is a global authorization kill-switch; set it explicitly (factory state /
-  seeder), never from request data.
+  seeder), never from request data. The panel asks `canAccessPanel()` on every
+  request, Livewire's included: an override that turns an account away locks it at
+  once, on the pages it has open as well.
 - **Fragment** (optional): `ResolvesFragmentWithCascade` trait + `Contracts\Fragment`.
 
 Column expectations stay app-side (see the workbench models / the `cms:install`
