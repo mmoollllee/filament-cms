@@ -522,8 +522,14 @@ the block's header row — name blocks without opening them.
 Named, reusable Tailwind class sets (`LayoutPreset` model + resource, superadmin-only)
 that customers pick from a dropdown — layout freedom without a CSS editor. Scoped via
 `LayoutPreset::SCOPES`: `content` (page width), `section` (grid), `section-child`
-(column span), `section-header`, `listing-wrapper`. Global or per-tenant; superadmins
-can quick-create presets from any preset dropdown.
+(column span), `section-header`, `listing-wrapper`. Superadmins can quick-create presets
+from any preset dropdown.
+
+**Shared on purpose:** presets are one pool for all sites of an installation. Without a
+tenant a preset is offered on every site; a tenant only keeps it out of the other sites'
+dropdowns. That is no boundary as it is for contents and media: resolving, previews and row
+badges go by the id alone, so a preset works on whichever site refers to it. It holds a
+title and class names, nothing one site has to keep from another.
 
 ```php
 LayoutPreset::create([
