@@ -73,12 +73,18 @@ function waitForOnepager(AwaitableWebpage $page, string $condition): void
  * What the onepager shows once nothing moves any more: its active section, the URL and
  * title that follow it, where each section is on the screen and which ones have loaded.
  *
+ * Each read waits for a frame. A busy machine may draw none for a while, and what runs with
+ * one (the opening jump, loading the sections on screen) is still to come then: the page
+ * stood still because it had not started, and was taken for one at rest.
+ *
  * @return array{active: ?string, url: string, title: string, scrollY: int, middle: int, sections: array<string, array{top: int, bottom: int}>, loaded: list<string>}
  */
 function onepagerAtRest(AwaitableWebpage $page): array
 {
     $read = fn (): array => $page->script(<<<'JS'
-        (() => {
+        (async () => {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+
             const sections = [...document.querySelectorAll('.onepager-section')];
 
             return {
