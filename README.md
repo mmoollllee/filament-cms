@@ -215,10 +215,8 @@ npm install && npm run build  # your vite panel theme + frontend assets
 php artisan optimize:clear    # ⚠️ on every deploy — stale route/Filament caches 500
 ```
 
-Tailwind only sees what it is told to scan. Register the package views and blocks (the
-section block among them) in the frontend stylesheet; otherwise their classes reach the
-bundle only through `storage/framework/views`, which is empty on a fresh server, so the
-first build there comes out without them:
+Tailwind skips `vendor/`. Register the package views and blocks (the section block among
+them) in the frontend stylesheet; otherwise their classes are missing from the bundle:
 
 ```css
 /* resources/css/app.css */
@@ -226,6 +224,9 @@ first build there comes out without them:
 @source '../../vendor/mmoollllee/filament-cms-core/resources/views/**/*.blade.php';
 @source '../../vendor/mmoollllee/filament-cms-core/resources/blocks/**/*.blade.php';
 ```
+
+Take out Laravel's own line for `storage/framework/views`: that cache holds the panel's views
+too, so the stylesheet would depend on which pages had been opened before the build.
 
 ### Optional: GDPR consent
 
