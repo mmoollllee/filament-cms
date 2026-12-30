@@ -55,7 +55,7 @@ client app must therefore declare ALL of these repositories itself:
         { "type": "vcs", "url": "https://github.com/mmoollllee/filament-tenant-access" }
     ],
     "require": {
-        "mmoollllee/filament-cms": "^0.1"
+        "mmoollllee/filament-cms": "^0.26"
     }
 }
 ```
