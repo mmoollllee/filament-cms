@@ -639,9 +639,14 @@ CSS classes / rel) use the `LinkFields` kit, and render the stored values with
 use Mmoollllee\Cms\Fields\LinkFields;
 
 ...LinkFields::make('payload.link')
+    ->fallbackLabel('Mehr erfahren')
     ->configure('url', fn ($field) => $field->helperText('Projektspezifisch'))
     ->toArray(),
 ```
+
+`fallbackLabel()` names the text the template prints for a link without a label
+(`labelOr()` below). The empty label shows it as its placeholder, and the right arrow key
+takes it over. Without the call the label shows an example only.
 
 ```blade
 @php $link = \Mmoollllee\Cms\Support\Content\PayloadLink::from($content->payload); @endphp
@@ -1137,6 +1142,7 @@ model (it never touches existing app code).
 | Package | Used for |
 |---|---|
 | `mmoollllee/filament-builder-extensions` | inline editable block titles (`->title()`), drag & drop between builders, block copy & paste |
+| `mmoollllee/filament-fallback-placeholder` | a default or inherited value as the placeholder of an empty field (`->fallbackPlaceholder()`), in a text field taken over with the right arrow key |
 | `blendbyte/filament-title-with-slug` | title + slug/path input with URL preview |
 | `datlechin/filament-menu-builder` | drag-and-drop menus (tenant-scoped by the package) |
 | `defstudio/filament-searchable-input` | the internal-path autocomplete inputs |

@@ -34,6 +34,9 @@ providers:
   - ProtoneMedia\LaravelFFMpeg\Support\ServiceProvider
   - yannkuesthardt\SpamProtect\SpamprotectServiceProvider
   - Mmoollllee\FilamentBuilderExtensions\FilamentBuilderExtensionsServiceProvider
+  # The fields of the engine and of the panel show their defaults with
+  # fallbackPlaceholder(); this registers the macro and the script for the right arrow key.
+  - Mmoollllee\FilamentFallbackPlaceholder\FilamentFallbackPlaceholderServiceProvider
   # Membership, invitations and the access list; configured by CmsServiceProvider.
   - Mmoollllee\FilamentTenantAccess\TenantAccessServiceProvider
   # Optional Umami analytics (require-dev here; consumers install it themselves).

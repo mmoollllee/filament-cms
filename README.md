@@ -49,6 +49,8 @@ client app must therefore declare ALL of these repositories itself:
         { "type": "composer", "url": "https://packages.filamentphp.com/composer" },
         // — the builder tools (block titles, drag & drop between builders, copy & paste):
         { "type": "vcs", "url": "https://github.com/mmoollllee/filament-builder-extensions" },
+        // — defaults and inherited values as placeholders:
+        { "type": "vcs", "url": "https://github.com/mmoollllee/filament-fallback-placeholder" },
         // — memberships, invitations and the access list:
         { "type": "vcs", "url": "https://github.com/mmoollllee/filament-tenant-access" }
     ],
