@@ -611,6 +611,46 @@ MySQL/MariaDB session on a fixed zone (`'timezone' => env('DB_TIMEZONE', '+00:00
 `config/database.php`): `TIMESTAMP` columns then keep the written value, and a dump pulled
 from the server reads the same on a Mac, whose `SYSTEM` zone would shift it.
 
+### Defaults and inherited values in forms
+
+A value that applies while a field is empty, a default or an inherited one, stands in the
+field as its placeholder and is never filled in: gray means "this applies", black means
+"this was entered here". The panel's own forms work this way. Do the same in yours with
+`fallbackPlaceholder()` in place of `default()`. The macro comes with the CMS, from
+[`mmoollllee/filament-fallback-placeholder`](https://github.com/mmoollllee/filament-fallback-placeholder),
+whose README has the rules in full:
+
+```php
+// In a subclass of EditTenantProfilePage, a column of your own:
+TextInput::make('emergency_phone')
+    ->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('emergency_phone')),
+
+Select::make('tone')
+    ->options(['info' => 'Info', 'warning' => 'Warnung'])
+    ->native(false)
+    ->fallbackPlaceholder('Info'),
+```
+
+- **Save the field empty and resolve the value where it is used**
+  (`$tenant->resolvedSiteSetting('emergency_phone')`, `$data['tone'] ?? 'info'`). A later
+  change of its source then still gets there. The column is nullable, the field not
+  `required()`.
+- **Show what applies without the field's own value**, never the stored one. The placeholder
+  is in the page from the start, so it comes into view as soon as the field is emptied.
+- **Write it as somebody would type it.** In a text field the right arrow key takes the
+  placeholder over as the value, to change it instead of typing it all anew, and it then has
+  to pass the field's validation.
+- **An example or a hint is a plain `placeholder()`** and reads like one ("z. B. …",
+  "Auswählen"). The arrow key leaves it alone.
+- **A select shows the label of the option that applies and needs `native(false)`.** The
+  browser's own select shows a placeholder in black, like a chosen option. A date field needs
+  it as well: the browser's own shows no placeholder at all.
+- **`default()` is for what can show no placeholder**: toggles, hidden fields, a value taken
+  from the URL.
+
+One default is stored all the same, the visibility of a new site: changing that default later
+must not open or close the sites that are there.
+
 ### Access management (users & invitations)
 
 Membership, invitations and the access list come from

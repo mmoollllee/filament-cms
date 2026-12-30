@@ -39,8 +39,9 @@ class HintBlock extends BaseBuilderBlock
                         'success' => 'Erfolg',
                         'warning' => 'Warnung',
                     ])
-                    ->default('info')
-                    ->selectablePlaceholder(false),
+                    ->native(false)
+                    // Saved empty; the views fall back to it.
+                    ->fallbackPlaceholder('Info'),
                 static::richEditorWithSource(),
             ]);
     }

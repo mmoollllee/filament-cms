@@ -76,6 +76,34 @@ repository above, then let the tenant model implement the site layer's full cont
 is now the engine's minimal one (membership only). filament-tenant-access types its tables
 on the owner contract SiteTenant brings along, so a model left on the old line fails there.
 
+**Upgrading from v0.26.13 or older:** an empty field shows the default or the inherited
+value that applies as its placeholder and is saved empty, with
+`mmoollllee/filament-fallback-placeholder`: add its repository above. Composer does not ask
+for it: without the entry `composer update` takes the newest release it can still resolve,
+v0.26.13 at most, and reports nothing. It fails only where the app's constraint allows no
+such release. In the same step as the update:
+
+- Copy the `allow_empty_locale_and_redirect_status` migration into the app. The panel saves
+  the language of a new site and the status of a redirect empty where nobody chooses one;
+  without the migration that fails.
+- Run `php artisan filament:assets`: it publishes the script behind the right arrow key.
+- Fall back where the app reads such a value itself. An app with its own shell prints
+  `<html lang="{{ $tenant->default_locale ?: app()->getLocale() }}">`. A view or other code
+  that reads a button's `variant`, `size` or `icon_position`, a button group's `alignment`,
+  the page header's `size` or a media block's `video_quality` does as the engine does
+  (`$button['variant'] ?? 'primary'`), and the status of a redirect is
+  `$redirect->resolvedStatusCode()`.
+- Name the text a template prints for a link without a label in its `LinkFields` group,
+  `->fallbackLabel('Mehr erfahren')`; until then the empty label shows an example only
+  ([RichEditor](docs/FEATURES.md#richeditor)).
+
+The app's own forms show defaults and inherited values with `fallbackPlaceholder()`
+([Defaults and inherited values](docs/CUSTOMIZATION.md#defaults-and-inherited-values-in-forms)).
+A release before this one cannot answer for a redirect without a status. Let none of its
+processes serve requests once this one is live (a deploy reloads PHP for that). To go back
+to an older release, roll the migration back first and clear the cache
+(`php artisan cache:clear`) after the switch.
+
 **Upgrading from v0.26.11 or older:** a public page whose form has expired asks in German
 whether to load it anew once the app's `livewire-boot.js` imports `expired-page.js` of
 filament-cms-core ([Livewire and Alpine](docs/CUSTOMIZATION.md#livewire-and-alpine)).

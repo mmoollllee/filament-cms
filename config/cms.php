@@ -40,7 +40,8 @@ return [
     | min_hits           only persist an auto/suggested redirect once a path has been seen this
     |                    many times (anti-bot; the current visitor is still redirected).
     | auto_status        HTTP status for machine-created redirects (302 = temporary/revertible).
-    | confirmed_status   status an automatic redirect is promoted to once an admin edits it.
+    | confirmed_status   status of a redirect saved without one of its own, and the one an
+    |                    automatic redirect is promoted to once an admin edits it.
     | on_rename          'keep' leaves a permanent redirect behind whenever a page's path
     |                    moves — from the panel, a revision restore, Duplizieren, a reorder,
     |                    an import or the console alike, since the move is what costs the

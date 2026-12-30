@@ -16,7 +16,7 @@
     $anchorFor = fn (string $path): string => trim($path, '/') === '' ? 'start' : str_replace('/', '-', trim($path, '/'));
 @endphp
 <!DOCTYPE html>
-<html lang="{{ $tenant->default_locale ?? 'de' }}">
+<html lang="{{ $tenant->default_locale ?: app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

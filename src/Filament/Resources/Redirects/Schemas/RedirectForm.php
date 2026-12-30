@@ -19,6 +19,13 @@ class RedirectForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $statusCodes = [
+            301 => '301 – Dauerhaft',
+            302 => '302 – Temporär',
+            307 => '307 – Temporär (strikt)',
+        ];
+        $defaultStatusCode = Redirect::defaultStatusCode();
+
         return $schema
             ->components([
                 Placeholder::make('origin_label')
@@ -66,13 +73,9 @@ class RedirectForm
 
                 Select::make('status_code')
                     ->label('HTTP-Status')
-                    ->options([
-                        301 => '301 – Dauerhaft',
-                        302 => '302 – Temporär',
-                        307 => '307 – Temporär (strikt)',
-                    ])
-                    ->default((int) config('cms.redirects.confirmed_status', 301))
-                    ->required(),
+                    ->options($statusCodes)
+                    ->native(false)
+                    ->fallbackPlaceholder($statusCodes[$defaultStatusCode] ?? (string) $defaultStatusCode),
 
                 Toggle::make('is_active')
                     ->label('Aktiv')

@@ -802,7 +802,8 @@ A redirection.me-style subsystem, zero-DB-cost on the happy path:
   and an *automatic* redirect (302) is persisted after `min_hits`; scores ≥
   `suggest_threshold` render as "Meinten Sie …?" links.
 - **Redirect lifecycle** — `RedirectOrigin` Manual/Automatic/Suggested; an admin editing
-  an automatic redirect promotes it to manual + 301 (`confirmed_status`). Deleting is
+  an automatic redirect promotes it to manual + 301 (`confirmed_status`). A redirect saved
+  without a status answers with whatever `confirmed_status` says at the time. Deleting is
   soft — a trashed row blocks the resolver from re-creating the same automatic redirect.
 - **Hit counting** (`hits`, `last_hit_at`, deferred) and **daily pruning** of stale
   low-traffic 404 logs and of rows the ignore rules match (`cms:prune-not-found-logs`,
@@ -974,6 +975,11 @@ to reach the binary.
   (`blendbyte/filament-title-with-slug`), tabbed layout (Inhalt / Teaser / Einstellungen),
   builder with sidebar (structure, template/layout, collapsed SEO "Meta"), opt-in
   "Titelbereich" page-header section, opt-in raw payload editor.
+- **Defaults and inherited values** — the site settings, the redirects and "Website
+  anlegen" show what applies while a field is empty as its placeholder instead of filling it
+  in. In a text field the right arrow key takes it over as the field's own value. Your own
+  forms do the same with `fallbackPlaceholder()`
+  ([CUSTOMIZATION.md §9](CUSTOMIZATION.md#defaults-and-inherited-values-in-forms)).
 - **Duplicate** — every content row has "Duplizieren": modal prefilled with
   "… (Kopie)" + a fresh collision-free path/slug, copy starts as a draft, redirects
   straight into editing the copy.

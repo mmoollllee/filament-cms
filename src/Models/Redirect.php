@@ -134,7 +134,7 @@ class Redirect extends Model implements AddressReservation
             $autoStatus = (int) config('cms.redirects.auto_status', 302);
 
             if ((int) $redirect->status_code === $autoStatus && ! $redirect->isDirty('status_code')) {
-                $redirect->status_code = (int) config('cms.redirects.confirmed_status', 301);
+                $redirect->status_code = static::defaultStatusCode();
             }
         });
     }
@@ -157,6 +157,17 @@ class Redirect extends Model implements AddressReservation
     public function scopeForTenant(Builder $query, Tenant $tenant): Builder
     {
         return $query->where('tenant_id', $tenant->getKey());
+    }
+
+    /** The status of a redirect without one of its own (`cms.redirects.confirmed_status`). */
+    public static function defaultStatusCode(): int
+    {
+        return (int) config('cms.redirects.confirmed_status', 301);
+    }
+
+    public function resolvedStatusCode(): int
+    {
+        return $this->status_code ?? static::defaultStatusCode();
     }
 
     /**

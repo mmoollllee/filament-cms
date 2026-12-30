@@ -9,6 +9,7 @@
 
 - Customize with `Cms::` registrations, component slots and the overrides of `registerCmsFrontend()` first, then override single views. Never publish all package views at once: a published copy no longer receives updates.
 - Read company data with `$tenant->resolvedSiteSetting()`, and logos and colors with the other `resolved…()` methods. The plain column is empty where a tenant inherits the value.
+- A site setting of your own that a tenant inherits shows the inherited value as its placeholder, in a subclass of `EditTenantProfilePage`: `->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('emergency_phone'))`. The engine's rules on defaults in forms apply.
 - If a template lists the page's own children (`visibleChildren()`), declare their types in the `children` of `Cms::templateEmbeds()`. Otherwise editors can file entries under pages that never show them.
 - Extend `AbstractTenantAwareForm` for public forms, and call its helpers for the honeypot, the rate limit and the recipient in `submit()`. Never put anything about the sender into an analytics event.
 

@@ -193,7 +193,7 @@ class EditTenantProfilePage extends EditTenantProfile
                                         TextInput::make('brand_name')
                                             ->label('Anzeigename')
                                             ->live(onBlur: true)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('brand_name'))
+                                            ->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('brand_name'))
                                             ->maxLength(255)
                                             ->helperText(fn (Get $get): HtmlString => $this->textFieldHelperText(
                                                 field: 'brand_name',
@@ -204,7 +204,7 @@ class EditTenantProfilePage extends EditTenantProfile
                                             ->label('Slogan')
                                             ->live(onBlur: true)
                                             ->maxLength(255)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('brand_claim'))
+                                            ->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('brand_claim'))
                                             ->helperText(fn (Get $get): HtmlString => $this->textFieldHelperText(
                                                 field: 'brand_claim',
                                                 configuredValue: $get('brand_claim'),
@@ -265,7 +265,7 @@ class EditTenantProfilePage extends EditTenantProfile
                                         ColorPicker::make('primary_color')
                                             ->label('Hauptfarbe')
                                             ->hex()
-                                            ->placeholder(fn (): string => $this->resolvedPrimaryColorPlaceholder())
+                                            ->fallbackPlaceholder(fn (): string => $this->resolvedPrimaryColorPlaceholder())
                                             ->helperText(fn (Get $get): HtmlString => $this->primaryColorHelperText(
                                                 configuredValue: $get('primary_color'),
                                                 defaultText: 'Für Buttons, Links und Akzente der Website und des Panels.',
@@ -320,21 +320,21 @@ class EditTenantProfilePage extends EditTenantProfile
                                         TextInput::make('company_name')
                                             ->label('Firmenname')
                                             ->maxLength(255)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('company_name')),
+                                            ->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('company_name')),
                                         TextInput::make('legal_name')
                                             ->label('Rechtlicher Name')
                                             ->helperText('Mit Rechtsform, falls er vom Firmennamen abweicht.')
                                             ->maxLength(255)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('legal_name')),
+                                            ->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('legal_name')),
                                         TextInput::make('contact_email')
                                             ->label('E-Mail-Adresse')
                                             ->email()
                                             ->maxLength(255)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('contact_email')),
+                                            ->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('contact_email')),
                                         TextInput::make('contact_phone')
                                             ->label('Telefonnummer')
                                             ->maxLength(255)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('contact_phone')),
+                                            ->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('contact_phone')),
                                         ...$this->companyExtraFields(),
                                     ]),
                                 Section::make('Adresse')
@@ -344,20 +344,20 @@ class EditTenantProfilePage extends EditTenantProfile
                                         TextInput::make('street')
                                             ->label('Straße & Nr.')
                                             ->maxLength(255)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('street'))
+                                            ->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('street'))
                                             ->columnSpanFull(),
                                         TextInput::make('postal_code')
                                             ->label('PLZ')
                                             ->maxLength(32)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('postal_code')),
+                                            ->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('postal_code')),
                                         TextInput::make('city')
                                             ->label('Stadt')
                                             ->maxLength(255)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('city')),
+                                            ->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('city')),
                                         TextInput::make('country')
                                             ->label('Land')
                                             ->maxLength(255)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('country')),
+                                            ->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('country')),
                                     ]),
                                 ...$this->spamQuestionsSections(),
                                 ...$this->contactExtraSections(),
@@ -371,7 +371,7 @@ class EditTenantProfilePage extends EditTenantProfile
                                         TextInput::make('default_seo_title')
                                             ->label('Seitentitel')
                                             ->maxLength(255)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('default_seo_title')),
+                                            ->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('default_seo_title')),
                                         MediaField::image(
                                             'default_og_image_path',
                                             legacyDirectory: fn (): string => $this->tenantUploadDirectory('seo'),
@@ -387,7 +387,7 @@ class EditTenantProfilePage extends EditTenantProfile
                                         Textarea::make('default_seo_description')
                                             ->label('Beschreibung')
                                             ->rows(4)
-                                            ->placeholder(fn (): string => $this->resolvedTextPlaceholder('default_seo_description'))
+                                            ->fallbackPlaceholder(fn (): string => $this->resolvedTextPlaceholder('default_seo_description'))
                                             ->helperText(fn (Get $get): HtmlString => $this->textFieldHelperText(
                                                 field: 'default_seo_description',
                                                 configuredValue: $get('default_seo_description'),
@@ -460,12 +460,12 @@ class EditTenantProfilePage extends EditTenantProfile
                                 ->label('Umami-Server')
                                 ->url()
                                 ->maxLength(255)
-                                ->placeholder(fn (): string => Filami::url() ?: 'https://analytics.example.com')
+                                ->fallbackPlaceholder(fn (): ?string => Filami::url())
                                 ->helperText('Adresse der Umami-Installation, z. B. https://analytics.example.com. Leer = zentral konfigurierter Server.'),
                             TextInput::make('umami_website_id')
                                 ->label('Website-ID')
                                 ->maxLength(255)
-                                ->placeholder('94db1cb1-74f4-4a40-ad6c-962362670409')
+                                ->placeholder('z. B. 94db1cb1-74f4-4a40-ad6c-962362670409')
                                 ->helperText('Wird beim Anlegen der Seite automatisch vergeben. Manuell eintragen, um eine bestehende Umami-Website zu verwenden.'),
                             Toggle::make('umami_replay')
                                 ->label('Sitzungsaufzeichnung & Heatmaps')
@@ -565,10 +565,6 @@ class EditTenantProfilePage extends EditTenantProfile
     {
         $tenantClass = Cms::tenantModel();
         $data['social_links'] = $tenantClass::normalizeSocialLinks($data['social_links'] ?? []);
-
-        if (($this->tenant instanceof $tenantClass) && $this->tenant->isBrandingSource() && blank($data['primary_color'] ?? null)) {
-            $data['primary_color'] = constant($tenantClass.'::DEFAULT_PRIMARY_COLOR');
-        }
 
         return $this->mutateExtraProfileData($data);
     }
@@ -749,6 +745,8 @@ class EditTenantProfilePage extends EditTenantProfile
             'showDefaultPreview' => blank($configuredValue),
             'previewColor' => $this->resolvedPrimaryColorPlaceholder(),
             'previewType' => 'color',
+            // The main site has nobody to take a color from.
+            'source' => $this->currentTenant()?->isBrandingSource() ? 'Standardfarbe' : null,
         ])->render());
     }
 

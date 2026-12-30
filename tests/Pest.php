@@ -235,6 +235,23 @@ function switchToMarketingPanelUser(string $email): Tenant
 }
 
 /**
+ * The fields of a page's form whose placeholder is a value that applies, a default or an
+ * inherited one, and no example or hint: mmoollllee/filament-fallback-placeholder marks them.
+ * In a text field the right arrow key takes such a placeholder over, in a select it does not.
+ *
+ * @return list<string>
+ */
+function fieldsWithFallback(\Livewire\Features\SupportTesting\Testable $page): array
+{
+    $mark = \Mmoollllee\FilamentFallbackPlaceholder\FallbackPlaceholder::ATTRIBUTE;
+
+    return collect($page->instance()->form->getFlatFields())
+        ->filter(fn ($field): bool => method_exists($field, 'getExtraInputAttributes')
+            && (($field->getExtraInputAttributes()[$mark] ?? false) === true))
+        ->keys()->sort()->values()->all();
+}
+
+/**
  * Minimal Umami credentials so the optional filami integration is live
  * (Filami::apiConfigured()). Lives here rather than in a test file so a second
  * file using it cannot redeclare it.

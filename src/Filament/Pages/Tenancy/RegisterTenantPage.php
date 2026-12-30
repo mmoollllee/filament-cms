@@ -5,6 +5,7 @@ namespace Mmoollllee\Cms\Filament\Pages\Tenancy;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\Tenancy\RegisterTenant;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
@@ -27,6 +28,8 @@ class RegisterTenantPage extends RegisterTenant
                 TextInput::make('name')
                     ->label('Name der Website')
                     ->required()
+                    // The display name falls back to it where there is no main site.
+                    ->live(onBlur: true)
                     ->maxLength(255),
                 TextInput::make('site_key')
                     ->label('Site-Key')
@@ -53,21 +56,22 @@ class RegisterTenantPage extends RegisterTenant
                     )),
                 Select::make('visibility')
                     ->label('Sichtbarkeit')
-                    ->required()
                     ->options(TenantVisibility::options())
-                    ->default(TenantVisibility::Public->value),
+                    ->native(false)
+                    ->fallbackPlaceholder(TenantVisibility::options()[TenantVisibility::Public->value]),
                 TextInput::make('brand_name')
                     ->label('Anzeigename')
+                    ->fallbackPlaceholder(fn (Get $get): ?string => Cms::tenantModel()::defaultBrandingTenant()?->displayName() ?? $get('name'))
                     ->maxLength(255),
                 TextInput::make('brand_claim')
                     ->label('Slogan')
+                    ->fallbackPlaceholder(fn (): ?string => Cms::tenantModel()::defaultBrandingTenant()?->resolvedBrandClaim())
                     ->maxLength(255),
                 // No timezone: every time is the app's (APP_TIMEZONE), so a
                 // per-site field would only pretend to steer something.
                 TextInput::make('default_locale')
                     ->label('Sprache')
-                    ->required()
-                    ->default('de')
+                    ->fallbackPlaceholder(fn (): string => app()->getLocale())
                     ->maxLength(8),
             ]);
     }
@@ -79,6 +83,8 @@ class RegisterTenantPage extends RegisterTenant
     protected function mutateFormDataBeforeRegister(array $data): array
     {
         $data['created_by'] = auth()->id();
+        // Stored right away, unlike other defaults: a new default must not open or close a site.
+        $data['visibility'] ??= TenantVisibility::Public->value;
 
         return $data;
     }

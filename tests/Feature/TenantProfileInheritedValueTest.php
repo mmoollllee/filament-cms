@@ -84,24 +84,69 @@ it('does not offer the main site its own value as the placeholder', function (st
         'company_name' => 'Brand',
         'default_seo_title' => 'Brand – Claim',
         'primary_color' => Tenant::DEFAULT_PRIMARY_COLOR,
-        default => '',
+        // Nothing applies: the package shows no placeholder then.
+        default => null,
     });
 })->with('inheriting fields');
 
+const INHERITING_FIELDS = [
+    'brand_claim', 'brand_name', 'city', 'company_name', 'contact_email', 'contact_phone', 'country',
+    'default_seo_description', 'default_seo_title', 'legal_name', 'postal_code', 'primary_color', 'street',
+];
+
 it('covers every field whose placeholder follows the stored values', function () {
-    $page = settingsPageOf('acme', []);
+    expect(fieldsWithFallback(settingsPageOf('acme', [])))->toBe(INHERITING_FIELDS);
+});
 
-    // The Umami fields show the configured server and an example id.
-    $withPlaceholder = collect($page->instance()->form->getFlatFields())
-        ->filter(fn ($field): bool => method_exists($field, 'getPlaceholder') && filled($field->getPlaceholder()))
-        ->keys()
-        ->reject(fn (string $field): bool => str_starts_with($field, 'umami_') || $field === 'visibility')
-        ->sort()->values()->all();
+it('offers no placeholder for a value the main site has none of either', function () {
+    expect(fieldsWithFallback(settingsPageOf('marketing', ['brand_claim' => null, 'legal_name' => null, 'city' => null])))
+        ->not->toContain('brand_claim')->not->toContain('legal_name')->not->toContain('city');
+});
 
-    expect($withPlaceholder)->toBe(collect([
-        'brand_name', 'brand_claim', 'primary_color', 'company_name', 'legal_name', 'contact_email', 'contact_phone',
-        'street', 'postal_code', 'city', 'country', 'default_seo_title', 'default_seo_description',
-    ])->sort()->values()->all());
+it('saves an emptied field empty and goes on showing the value of the main site', function () {
+    $page = settingsPageOf('acme', [
+        ...array_fill_keys(INHERITING_FIELDS, 'Own value'),
+        'contact_email' => 'own@example.test',
+        'primary_color' => '#123456',
+    ]);
+    $site = $page->instance()->tenant;
+
+    $page->fillForm(array_fill_keys(INHERITING_FIELDS, null))->call('save')->assertHasNoFormErrors();
+
+    expect($site->refresh()->only(INHERITING_FIELDS))->toBe(array_fill_keys(INHERITING_FIELDS, null));
+
+    $reopened = Livewire::test(EditTenantProfilePage::class);
+    $main = Tenant::where('site_key', 'marketing')->firstOrFail();
+
+    foreach (INHERITING_FIELDS as $field) {
+        expect(settingsPlaceholder($reopened, $field))->toBe($main->getAttribute($field));
+    }
+});
+
+it('leaves the color of the main site empty and shows the default one', function () {
+    $page = settingsPageOf('marketing', ['primary_color' => null])
+        ->assertSchemaStateSet(['primary_color' => null])
+        ->assertSeeHtml('background-color: '.Tenant::DEFAULT_PRIMARY_COLOR)
+        ->assertSee('Standardfarbe');
+
+    expect(settingsPlaceholder($page, 'primary_color'))->toBe(Tenant::DEFAULT_PRIMARY_COLOR);
+
+    $page->call('save')->assertHasNoFormErrors();
+
+    expect($page->instance()->tenant->refresh()->primary_color)->toBeNull();
+});
+
+it('shows the configured Umami server as the one that applies, and the website id as an example', function () {
+    config(['filami.url' => 'https://a.example.test']);
+    $page = settingsPageOf('acme', ['umami_url' => 'https://own.example.test']);
+
+    expect(settingsPlaceholder($page, 'umami_url'))->toBe('https://a.example.test')
+        ->and(settingsPlaceholder($page, 'umami_website_id'))->toStartWith('z. B. ')
+        ->and(fieldsWithFallback($page))->toContain('umami_url')->not->toContain('umami_website_id');
+
+    config(['filami.url' => null]);
+
+    expect(settingsPlaceholder($page, 'umami_url'))->toBeNull();
 });
 
 it('previews the color of the main site once the own one is cleared', function () {

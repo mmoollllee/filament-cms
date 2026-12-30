@@ -37,6 +37,7 @@ class RedirectsTable
                     ->wrap(),
                 TextColumn::make('status_code')
                     ->label('Status')
+                    ->state(fn (Redirect $record): int => $record->resolvedStatusCode())
                     ->badge(),
                 TextColumn::make('origin')
                     ->label('Typ')

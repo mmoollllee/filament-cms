@@ -47,13 +47,14 @@ class RedirectResolver
 
         $this->hitRecorder->recordRedirectHit($tenant, $normalized);
 
-        return new RedirectResponse($hit['to'], $hit['status']);
+        return new RedirectResponse($hit['to'], $hit['status'] ?? Redirect::defaultStatusCode());
     }
 
     /**
      * The tenant's active-redirect map: `[normalizedFromPath => ['to' => url, 'status' => code]]`.
+     * No code where the redirect has none of its own: the default may change while the map is cached.
      *
-     * @return array<string, array{to: string, status: int}>
+     * @return array<string, array{to: string, status: ?int}>
      */
     public function activeMap(Tenant $tenant): array
     {
@@ -99,11 +100,14 @@ class RedirectResolver
 
     protected function cacheKey(int|string $tenantId): string
     {
-        return CacheKeys::redirects($tenantId);
+        // A version of its own on top of the engine's key: an entry may come without a status
+        // now. A release before this one cannot read such a map, and its own, built from the
+        // same rows, holds 0 where this one expects none.
+        return CacheKeys::redirects($tenantId).':status-optional';
     }
 
     /**
-     * @return array<string, array{to: string, status: int}>
+     * @return array<string, array{to: string, status: ?int}>
      */
     protected function buildMap(Tenant $tenant): array
     {
@@ -128,7 +132,7 @@ class RedirectResolver
                     return;
                 }
 
-                $map[$from] = ['to' => $to, 'status' => (int) $redirect->status_code];
+                $map[$from] = ['to' => $to, 'status' => $redirect->status_code];
             });
 
         return $map;

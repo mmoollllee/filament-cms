@@ -280,7 +280,7 @@ class ContentRenameRedirects implements AddressReservations
             'to_url' => null,
             // The page really moved, so the address is permanently elsewhere — the same
             // status the redirect form and the auto-to-manual promotion use.
-            'status_code' => (int) config('cms.redirects.confirmed_status', 301),
+            'status_code' => Redirect::defaultStatusCode(),
             'is_active' => true,
             'origin' => RedirectOrigin::Rename,
             // Lifts a tombstone in the same write. `deleted_at` is not fillable, so this

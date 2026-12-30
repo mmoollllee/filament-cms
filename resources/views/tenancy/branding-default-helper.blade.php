@@ -1,6 +1,7 @@
 @php
     $description = $description ?? null;
     $defaultDomain = $defaultDomain ?? '–';
+    $source = $source ?? "aus {$defaultDomain}";
     $showDefaultPreview = $showDefaultPreview ?? false;
     $previewType = $previewType ?? 'asset';
     $previewUrl = $previewUrl ?? null;
@@ -40,7 +41,7 @@
                 <span class="max-w-full whitespace-pre-line rounded-lg bg-white px-3 py-1.5 text-left text-[0.72rem] leading-relaxed shadow-sm ring-1 ring-black/5 dark:bg-gray-950/40 dark:ring-white/10">{{ $previewText }}</span>
             @endif
 
-            <span>aus {{ $defaultDomain }}</span>
+            <span>{{ $source }}</span>
         </div>
     @endif
 </div>

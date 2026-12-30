@@ -608,7 +608,7 @@ class DatabaseSeeder extends Seeder
                                     ...static::optionHiddenFields(),  // active/title/preset/anchor/heading
                                     Select::make('tone')->options([
                                         'info' => 'Info', 'success' => 'Erfolg', 'warning' => 'Warnung',
-                                    ])->default('info'),
+                                    ])->native(false)->fallbackPlaceholder('Info'), // empty = the view's 'info'
                                     static::richEditorWithSource(),   // rich text + HTML source tab
                                 ]);
                         }
