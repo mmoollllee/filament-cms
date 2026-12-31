@@ -61,7 +61,9 @@ class UserResource extends Resource
                     ->requiredWith('password')
                     ->dehydrated(false)
                     ->maxLength(255),
-                MembershipFields::roleSelect(),
+                // The default role is for a new member. An existing one has a role: the form
+                // asks for it, and an emptied field must not stand for the default.
+                MembershipFields::roleSelect(useDefault: $schema->getOperation() === 'create'),
             ]);
     }
 

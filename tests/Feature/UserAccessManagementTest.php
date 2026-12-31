@@ -4,6 +4,8 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Mmoollllee\Cms\Enums\TenantUserRole;
+use Mmoollllee\Cms\Filament\Resources\Users\Pages\CreateUser;
+use Mmoollllee\Cms\Filament\Resources\Users\Pages\EditUser;
 use Mmoollllee\Cms\Filament\Resources\Users\Pages\ListUsers;
 use Workbench\App\Models\Tenant;
 use Workbench\App\Models\User;
@@ -103,4 +105,39 @@ it('leaves current members out of the assignment picker', function () {
 
     expect($options)->not->toHaveKey($member->getKey())
         ->and($options)->toHaveKey($outsider->getKey());
+});
+
+it('gives a new account the default role where nobody chooses one', function (array $chosen, TenantUserRole $stored) {
+    $tenant = actingAsMarketingPanelUser('admin-a@example.test');
+
+    Livewire::test(CreateUser::class)
+        ->fillForm([
+            'name' => 'Neue Person',
+            'email' => 'neu@example.test',
+            'password' => 'ein-langes-passwort',
+            'password_confirmation' => 'ein-langes-passwort',
+            ...$chosen,
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(User::query()->where('email', 'neu@example.test')->sole()->tenantRole($tenant))->toBe($stored);
+})->with([
+    'nothing chosen' => [[], TenantUserRole::Editor],
+    'a role chosen' => [['role' => TenantUserRole::Admin->value], TenantUserRole::Admin],
+]);
+
+it('asks for the role of an existing member instead of falling back to the default', function () {
+    $tenant = actingAsMarketingPanelUser('admin-a@example.test');
+    $member = User::factory()->create(['name' => 'Alter Name']);
+    $tenant->addUser($member, TenantUserRole::Admin);
+
+    Livewire::test(EditUser::class, ['record' => $member->getKey()])
+        ->assertSchemaStateSet(['role' => TenantUserRole::Admin->value])
+        ->fillForm(['name' => 'Neuer Name', 'role' => null])
+        ->call('save')
+        ->assertHasFormErrors(['role' => 'required']);
+
+    expect($member->refresh()->name)->toBe('Alter Name')
+        ->and($member->tenantRole($tenant))->toBe(TenantUserRole::Admin);
 });

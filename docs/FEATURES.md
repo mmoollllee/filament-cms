@@ -975,10 +975,10 @@ to reach the binary.
   (`blendbyte/filament-title-with-slug`), tabbed layout (Inhalt / Teaser / Einstellungen),
   builder with sidebar (structure, template/layout, collapsed SEO "Meta"), opt-in
   "Titelbereich" page-header section, opt-in raw payload editor.
-- **Defaults and inherited values** — the site settings, the redirects and "Website
-  anlegen" show what applies while a field is empty as its placeholder instead of filling it
-  in. In a text field the right arrow key takes it over as the field's own value. Your own
-  forms do the same with `fallbackPlaceholder()`
+- **Defaults and inherited values** — the site settings, the redirects, "Website anlegen"
+  and the role of a new member show what applies while a field is empty as its placeholder
+  instead of filling it in. In a text field the right arrow key takes it over as the field's
+  own value. Your own forms do the same with `fallbackPlaceholder()`
   ([CUSTOMIZATION.md §9](CUSTOMIZATION.md#defaults-and-inherited-values-in-forms)).
 - **Duplicate** — every content row has "Duplizieren": modal prefilled with
   "… (Kopie)" + a fresh collision-free path/slug, copy starts as a draft, redirects
