@@ -16,6 +16,6 @@ interface User extends Authenticatable
     /** Whether this user is a global superadmin (bypasses tenant scoping). */
     public function isSuperadmin(): bool;
 
-    /** The user's role within the given tenant, or null if not a member. */
+    /** The user's role within the given tenant, or null if not a member or if the stored role no longer exists. */
     public function tenantRole(Tenant $tenant): ?TenantUserRole;
 }

@@ -7,6 +7,7 @@ use Mmoollllee\Cms\Enums\TenantUserRole;
 use Mmoollllee\Cms\Filament\Resources\Users\Pages\CreateUser;
 use Mmoollllee\Cms\Filament\Resources\Users\Pages\EditUser;
 use Mmoollllee\Cms\Filament\Resources\Users\Pages\ListUsers;
+use Mmoollllee\Cms\Filament\Resources\Users\UserResource;
 use Workbench\App\Models\Tenant;
 use Workbench\App\Models\User;
 
@@ -140,4 +141,45 @@ it('asks for the role of an existing member instead of falling back to the defau
 
     expect($member->refresh()->name)->toBe('Alter Name')
         ->and($member->tenantRole($tenant))->toBe(TenantUserRole::Admin);
+});
+
+/**
+ * A role that is taken out of the enum leaves its value behind in the memberships that had it.
+ */
+it('lets an administrator give a new role to a member whose stored role no longer exists', function () {
+    $tenant = actingAsMarketingPanelUser('admin-a@example.test');
+    $member = User::factory()->create(['name' => 'Alter Name']);
+    $tenant->users()->attach($member, ['role' => 'gone']);
+
+    Livewire::test(ListUsers::class)->assertSee('Alter Name');
+
+    $page = Livewire::test(EditUser::class, ['record' => $member->getKey()])
+        ->assertSchemaStateSet(['role' => null])
+        ->fillForm(['name' => 'Neuer Name'])
+        ->call('save')
+        ->assertHasFormErrors(['role' => 'required']);
+
+    // Neither the new name nor a role nobody chose.
+    expect($member->refresh()->name)->toBe('Alter Name')
+        ->and($tenant->users()->whereKey($member)->sole()->membership->role)->toBe('gone');
+
+    $page->fillForm(['role' => TenantUserRole::Editor->value])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($member->refresh()->name)->toBe('Neuer Name')
+        ->and($member->tenantRole($tenant))->toBe(TenantUserRole::Editor);
+});
+
+it('gives a member whose stored role no longer exists no rights over the access of others', function () {
+    $tenant = actingAsMarketingPanelUser('admin-a@example.test');
+    $member = User::factory()->create();
+    $tenant->users()->attach($member, ['role' => 'gone']);
+    $this->actingAs($member);
+
+    expect($member->tenantRole($tenant))->toBeNull()
+        ->and(UserResource::canAccess())->toBeFalse()
+        ->and(UserResource::canCreate())->toBeFalse()
+        ->and($member->can('manageMembers', $tenant))->toBeFalse()
+        ->and($member->can('inviteMembers', $tenant))->toBeFalse();
 });

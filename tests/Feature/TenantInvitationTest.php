@@ -258,6 +258,32 @@ it('lists an open invitation as a row in the users table', function () {
         ->assertSee('admin-a@example.test');
 });
 
+it('keeps the users table working with an open invitation whose stored role no longer exists', function () {
+    $tenant = actingAsMarketingPanelUser('admin-a@example.test');
+    $invitation = app(TenantInvitations::class)->invite($tenant, 'wartet@example.test', TenantUserRole::Editor);
+    // Taken out of the enum after the mail went out.
+    TenantInvitation::query()->whereKey($invitation->getKey())->toBase()->update(['role' => 'gone']);
+
+    Livewire::test(ListUsers::class)
+        ->assertSee(['wartet@example.test', 'admin-a@example.test'])
+        ->callAction(TestAction::make('resend')->table('invitation-'.$invitation->getKey()));
+
+    expect($invitation->refresh()->role())->toBeNull()
+        ->and((new TenantInvitationMail($invitation))->render())->toContain('Redaktionsbereich')->not->toContain(' — als ');
+    Mail::assertQueued(TenantInvitationMail::class, 2);
+});
+
+it('gives the default role to whoever accepts an invitation whose stored role no longer exists', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->create(['email' => 'neu@example.test']);
+    $invitation = inviteToTenant($tenant);
+    TenantInvitation::query()->whereKey($invitation->getKey())->toBase()->update(['role' => 'gone']);
+
+    $this->actingAs($user)->get($invitation->acceptUrl())->assertRedirect();
+
+    expect($user->fresh()->tenantRole($tenant))->toBe(TenantUserRole::Editor);
+});
+
 it('withdraws an invitation from the users table', function () {
     $tenant = actingAsMarketingPanelUser('admin-a@example.test');
 

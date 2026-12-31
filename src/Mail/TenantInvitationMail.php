@@ -30,7 +30,7 @@ class TenantInvitationMail extends BaseTenantInvitationMail
             with: [
                 'tenant' => $this->invitation->tenant,
                 'invitedBy' => $this->invitation->invitedBy,
-                'role' => $this->invitation->role,
+                'role' => $this->invitation->role(),
                 'acceptUrl' => $this->invitation->acceptUrl(),
                 'expiresAt' => $this->invitation->expires_at,
             ],

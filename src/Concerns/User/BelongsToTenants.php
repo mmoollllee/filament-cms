@@ -56,7 +56,9 @@ trait BelongsToTenants
             ->whereKey($tenant)
             ->value('tenant_user.role');
 
-        return $role !== null ? TenantUserRole::from($role) : null;
+        // tryFrom(): a role taken out of the enum leaves its value behind here. Such a member
+        // has no role until somebody gives them one.
+        return $role !== null ? TenantUserRole::tryFrom($role) : null;
     }
 
     public function canAccessTenant(Model $tenant): bool

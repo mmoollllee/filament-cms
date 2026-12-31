@@ -92,11 +92,14 @@ own `@theme` block stays the build-time default. See the
 [CSS & HTML standard](CUSTOMIZATION.md#css--html-standard-every-consumer-follows-this).
 
 **Roles** — the `tenant_user` pivot carries a `TenantUserRole` (admin/editor). Both roles
-manage content *and* the tenant settings page (branding, contact, SEO); only user
-management is admin-only. `users.is_superadmin` unlocks cross-tenant administration and
+manage content *and* the tenant settings page (branding, contact, SEO); user management,
+the site's visibility and taking over somebody's editing lock are admin-only.
+`users.is_superadmin` unlocks cross-tenant administration and
 layout presets. Policies: `ContentPolicy`, `TenantPolicy`, `UserPolicy` (auto-registered) —
 override `TenantPolicy::update()` via your own `Gate::policy()` to restrict the settings
-page to admins again.
+page to admins again. A role taken out of the enum leaves its value behind in memberships and
+open invitations: such a member has no role ("—" in the users list), works on content like
+every member, and gets a new one there.
 
 **Model traits** — everything the engine expects from your models ships as traits
 (`php artisan cms:install` scaffolds models that use them):
