@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use Mmoollllee\Cms\Cms;
 use Mmoollllee\Cms\Jobs\ConvertLibraryVideo;
 use Mmoollllee\Cms\Support\Media\LibraryVideos;
+use Mmoollllee\Cms\Support\Media\ReplacedMedia;
 use Mmoollllee\Cms\Support\Media\VideoTranscoder;
 use RalphJSmit\Filament\Explore\Data\TemporaryFileUploadData;
 use RalphJSmit\Filament\MediaLibrary\Drivers\MediaLibraryItemDriver\FileData;
@@ -323,6 +324,7 @@ it('converts a replacement while the queue runs its jobs inline, holding the ite
     Queue::except(ConvertLibraryVideo::class);
 
     $item = makeLibraryFile(Tenant::factory()->create(), 'alt.webm', cmsVideoBytes('webm'));
+    $oldPath = itemMedia($item)->getPathRelativeToRoot();
     $driver = app(Cms::mediaDriver());
     Storage::disk('public')->put('incoming/neu.mov', cmsVideoBytes('mov'));
 
@@ -342,7 +344,9 @@ it('converts a replacement while the queue runs its jobs inline, holding the ite
     expect($held)->toBeTrue()
         ->and($files)->toHaveCount(1)
         ->and($files->first()->file_name)->toBe('neu.mp4')
-        ->and(LibraryVideos::status($files->first()))->toBe(LibraryVideos::CONVERTED);
+        ->and(LibraryVideos::status($files->first()))->toBe(LibraryVideos::CONVERTED)
+        // The first file's address leads past the replacement to its web version.
+        ->and(ReplacedMedia::currentUrl('/storage/'.$oldPath))->toEndWith('/neu.mp4');
 });
 
 it('leaves nothing behind when the item was deleted while it encoded', function () {

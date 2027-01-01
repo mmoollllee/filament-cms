@@ -899,6 +899,11 @@ group Inhalt), folders, search, filters, bulk actions, image editor, central
   is access control — an editor can still share a link. Needs a disk without directory
   listing and Spatie's default path generator (an app with its own keeps it, and the
   feature stays off).
+- **A link outlives the file it names** — replacing a file in the Mediathek (or its web
+  version replacing an uploaded video) gives it a new directory, and the old file goes.
+  Every address the item had before redirects (302) to its current file, a conversion to
+  the same conversion: links in the text, in redirects and menus, bookmarks and search
+  results. Such links still count as a use of the file.
 - Default folders per tenant — flat, context-based: **Branding** (logos, favicon, OG),
   **Seiten** (block/hero media), **Dokumente** (downloads); provisioned lazily,
   renamable via `Cms::useMediaFolderNames()`.

@@ -1446,6 +1446,23 @@ An app with its own `media-library.path_generator`, or one registered for the li
 model, keeps it, and the feature stays off. Switching it off only stops NEW tokens: files
 that have one keep being found.
 
+**Replaced files** (`ReplacedMedia`) — a file that replaces another in the Mediathek gets a
+directory of its own, and the old file is deleted. The new media row remembers the
+addresses of all files before it, and `RedirectReplacedMedia`, a global middleware,
+redirects them (302) to the item's current file. So any address copied from the Mediathek
+is a permanent one, for a link in the text as for a flyer's QR code.
+
+- It works from the update on: what was replaced before left no record, so a link that is
+  dead already has to be set anew.
+- The web server has to hand requests for missing files to Laravel, as Laravel's
+  `public/.htaccess` and its nginx example (`try_files $uri $uri/ /index.php?$query_string`)
+  do. An nginx `location` for `.pdf` or images that answers 404 itself keeps them from it.
+- The disk's URL has to be on the site's own host (`/storage`), not a bucket's.
+- Only the exact address leads on — directory with token and file name; for a file from
+  before the private library, id and file name. Deleting the item ends its addresses.
+- An app with its own path generator for the library keeps its own addresses, and this
+  stays off.
+
 **Blurred placeholders** come from `BlurredPlaceholderGenerator`, bound in place of the
 library's stock generator unless the app configured its own under
 `media-library.responsive_images.tiny_placeholder_generator`. Placeholders generated
